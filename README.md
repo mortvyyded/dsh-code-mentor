@@ -29,6 +29,8 @@ It is not a separate IDE or another chat window. Code Mentor lives in a panel in
 
 ## 🖼️ Gallery
 
+> **Demo data notice.** Screenshots use the real plugin UI with mock fixtures (project "MailHub", sample history and a saved report) to show populated states. A new workspace starts empty and shows onboarding and empty states until you run your first review.
+
 <img src="docs/editor-en.png" alt="Code Mentor snippet editor with a Python buggy sample" width="100%">
 
 <p align="center"><sub><b>Code snippet</b> — pick a language, open a file or load the buggy sample, then check, fix, explain or simplify.</sub></p>
