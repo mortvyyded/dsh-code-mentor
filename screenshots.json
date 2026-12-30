@@ -1,6 +1,12 @@
 {
   "screenshots": [
     "docs/editor-en.png",
-    "docs/editor-ru.png"
+    "docs/progress-en.png",
+    "docs/review-en.png",
+    "docs/editor-ru.png",
+    "docs/review-ru.png",
+    "docs/editor-zh.png",
+    "docs/progress-zh.png",
+    "docs/review-zh.png"
   ]
 }
