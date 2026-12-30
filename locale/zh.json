@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Code Mentor",
+    "description": "DeepSeek Harness 内的 Code Mentor 工作区：内置 AI 代码审查、修复和完整项目审计并生成报告，同时提供审计历史与学习进度面板。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

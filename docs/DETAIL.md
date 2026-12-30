@@ -15,4 +15,4 @@ Keep this directory private. Back up audits and progress together while DSH is c
 
 ## Language
 
-The plugin uses the DSH language. English and Russian are available. Changing the language preserves existing documents and quotes. The standalone Python dashboard and some diagnostic messages use Russian.
+The plugin uses the DSH language. English, Russian and Chinese are available. Changing the language preserves existing documents and quotes. The standalone Python dashboard and some diagnostic messages use Russian.

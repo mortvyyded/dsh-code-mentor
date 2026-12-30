@@ -1,9 +1,8 @@
 {
   "name": "dsh-code-mentor",
-  "version": "0.3.2",
-  "private": true,
+  "version": "0.3.3",
   "type": "module",
-  "description": "Code Mentor workspace inside DeepSeek Harness: built-in AI code review, fixes and full project audit, plus the learning progress panel.",
+  "description": "Code Mentor workspace inside DeepSeek Harness: built-in AI code review, fixes and full project audit, plus the learning progress panel. English, Russian and Chinese out of the box.",
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
@@ -34,7 +33,11 @@
     "icon.svg",
     "README.md",
     "README.ru.md",
-    "tools/*.py"
+    "tools/*.py",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "screenshots.json",
+    "icon-180.png"
   ],
   "engines": {
     "dsh": "^0.4.0-rc.1"
@@ -59,5 +62,16 @@
     "type": "git",
     "url": "https://github.com/mortvyyded/dsh-code-mentor.git"
   },
-  "homepage": "https://github.com/mortvyyded/dsh-code-mentor"
+  "homepage": "https://github.com/mortvyyded/dsh-code-mentor",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "code-review",
+    "code-audit",
+    "mentor"
+  ],
+  "bugs": {
+    "url": "https://github.com/mortvyyded/dsh-code-mentor/issues"
+  }
 }

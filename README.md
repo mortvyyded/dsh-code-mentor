@@ -8,9 +8,9 @@
 
 [![Release](https://img.shields.io/github/v/release/mortvyyded/dsh-code-mentor?color=2860ac&label=release)](https://github.com/mortvyyded/dsh-code-mentor/releases/latest)
 ![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.1%20%5E-263348)
-![Languages](https://img.shields.io/badge/interface-English%20%2F%20Русский-177757)
+![Languages](https://img.shields.io/badge/interface-English%20%2F%20Русский%20%2F%20中文-177757)
 
-**English** · [Русский](README.ru.md) · [Download](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) · [Report an issue](https://github.com/mortvyyded/dsh-code-mentor/issues)
+**English** · [Русский](README.ru.md) · [中文](README.zh.md) · [Download](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) · [Report an issue](https://github.com/mortvyyded/dsh-code-mentor/issues)
 
 </div>
 
@@ -29,11 +29,11 @@
 
 Use DeepSeek Harness with a compatible Desktop or Web profile and a configured model. The package targets DSH `^0.4.0-rc.1`. The optional standalone HTML dashboard uses Python 3.10+ via `python`.
 
-1. Download **[dsh-code-mentor-0.3.2.tgz](https://github.com/mortvyyded/dsh-code-mentor/releases/download/v0.3.2/dsh-code-mentor-0.3.2.tgz)** from Releases. Open a terminal in the download directory.
+1. Download **[dsh-code-mentor-0.3.3.tgz](https://github.com/mortvyyded/dsh-code-mentor/releases/download/v0.3.3/dsh-code-mentor-0.3.3.tgz)** from Releases. Open a terminal in the download directory.
 2. Close DSH Desktop and run the following command. For DSH Web, replace `desktop` with `web`.
 
 ```sh
-dsh plugin --profile desktop add ./dsh-code-mentor-0.3.2.tgz
+dsh plugin --profile desktop add ./dsh-code-mentor-0.3.3.tgz
 ```
 
 3. Start DSH and open **Code Mentor**. Select **Buggy sample** → **Check and fix**. Review changes before applying them. The editor leaves the original file on disk untouched.

@@ -7,7 +7,9 @@ import {
   aiErrorInfo,
   buildSystemPrompt,
   buildUserMessage,
+  detectLocale,
   friendlyAiError,
+  normalizeLocale,
   validateAiRequest,
 } from './lib/ai.js';
 import {
@@ -156,10 +158,57 @@ const englishErrors = {
   'unsupported-media-type': 'Expected a JSON request.',
 };
 
+const chineseErrors = {
+  'invalid-report': '请选择有效的审计报告。',
+  'invalid-score': '请输入 0 到 10 之间的评分。',
+  'invalid-rating-source': '请选择有效的评分来源。',
+  'invalid-reviewer': '请选择有效的评审者。',
+  'invalid-meta': '报告详情无效。',
+  'provenance-conflict': '该归属信息已经记录过。',
+  'report-not-found': '未找到报告。',
+  'version-required': '请刷新报告列表后重试。',
+  'version-conflict': '报告或评分已更改。请刷新列表后重试。',
+  'self-score-conflict': '已存在单独的自评。',
+  'ai-unavailable': 'DSH 模型服务不可用。',
+  'model-unavailable': '请在 DSH 中选择默认模型。',
+  'summary-unavailable': '无法加载进度。',
+  'projects-unavailable': '无法加载项目列表。',
+  'project-not-found': '未找到项目文件夹。',
+  'file-not-found': '所选文件不可用。请刷新列表。',
+  'project-files-unavailable': '无法列出项目文件。',
+  'context-too-small': '上下文窗口过小。请选择其他模型。',
+  'audit-too-large': '请选择更少的文件以符合审计预算。',
+  'no-content': '请至少选择一个非空文件。',
+  'audit-too-many-batches': '批次过多。请选择更少的文件。',
+  'audits-unavailable': '无法加载审计历史。',
+  'report-unavailable': '无法打开报告。',
+  'audit-rate-failed': '无法保存此评分。',
+  'audit-delete-failed': '无法删除此报告。',
+  'dashboard-failed': '无法重建仪表板。',
+  'cleanup-retry-failed': '无法完成清理。',
+  'invalid-json': 'JSON 请求格式错误。',
+  'body-too-large': '请减小请求体积。',
+  'unsupported-media-type': '需要 JSON 请求。',
+};
+
+/** Pick a user-visible string for the request locale (ru by default). */
+function pickLocale(locale, ru, en, zh) {
+  const l = normalizeLocale(locale);
+  return l === 'zh' ? zh : l === 'en' ? en : ru;
+}
+
 function sendJson(response, status, payload) {
-  if (status >= 400 && /^en\b/i.test(response.req?.headers?.['accept-language'])
-    && Object.hasOwn(englishErrors, payload?.error)) {
-    payload = { ...payload, message: englishErrors[payload.error] };
+  if (status >= 400) {
+    const locale = detectLocale(response.req?.headers?.['accept-language']);
+    const table = locale === 'zh' ? chineseErrors : locale === 'en' ? englishErrors : null;
+    if (table && Object.hasOwn(table, payload?.error)) {
+      // English errors keep their existing generic mapping. Chinese dynamic
+      // messages produced by the route itself are kept as is.
+      const isRussian = !payload?.message || /[а-яё]/i.test(String(payload.message));
+      if (locale === 'en' || isRussian) {
+        payload = { ...payload, message: table[payload.error] };
+      }
+    }
   }
   response.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -512,8 +561,8 @@ export function apply(ctx, config = {}) {
           }
           return;
         }
-        const locale = /^en\b/i.test(request.headers?.['accept-language']) ? 'en' : 'ru';
-        const validated = validateAiRequest(body);
+        const locale = detectLocale(request.headers?.['accept-language']);
+        const validated = validateAiRequest(body, locale);
         if (!validated.ok) {
           sendJson(response, validated.status, {
             error: validated.error,
@@ -596,7 +645,12 @@ export function apply(ctx, config = {}) {
               const reason = chunk.reason || {};
               if (reason.kind === 'max-tokens') {
                 failureCode = 'MAX_TOKENS';
-                failure = 'Модель достигла лимита длины ответа. Код может быть обрезан — уменьши фрагмент или повтори.';
+                failure = pickLocale(
+                  locale,
+                  'Модель достигла лимита длины ответа. Код может быть обрезан — уменьши фрагмент или повтори.',
+                  'The response reached the token limit. The code may be truncated — reduce the snippet or retry.',
+                  '模型达到了回答长度上限。代码可能被截断——请减少片段或重试。',
+                );
               } else if (reason.kind === 'error') {
                 const info = aiErrorInfo(reason.failure);
                 failureCode = info.code;
@@ -604,16 +658,31 @@ export function apply(ctx, config = {}) {
                 failure = friendlyAiError(reason.failure, locale);
               } else if (reason.kind === 'aborted') {
                 failureCode = 'ABORTED';
-                failure = 'Генерация была остановлена до завершения ответа. Повтори запрос.';
+                failure = pickLocale(
+                  locale,
+                  'Генерация была остановлена до завершения ответа. Повтори запрос.',
+                  'Generation stopped before completion. Retry the request.',
+                  '生成在回答完成前被停止。请重试请求。',
+                );
               } else if (reason.kind !== 'stop') {
                 failureCode = 'UNEXPECTED_FINISH';
-                failure = 'Модель завершила ответ необычным способом. Попробуй ещё раз.';
+                failure = pickLocale(
+                  locale,
+                  'Модель завершила ответ необычным способом. Попробуй ещё раз.',
+                  'The response ended unexpectedly. Retry the request.',
+                  '模型以异常方式结束了回答。请再试一次。',
+                );
               }
             }
           }
           if (!failure && !sawFinish) {
             failureCode = 'NO_FINISH';
-            failure = 'Модель не подтвердила завершение ответа. Повтори запрос.';
+            failure = pickLocale(
+              locale,
+              'Модель не подтвердила завершение ответа. Повтори запрос.',
+              'The model did not confirm completion. Retry the request.',
+              '模型没有确认回答已完成。请重试请求。',
+            );
           }
           if (!failure && sawFinish && !hasText) {
             failureCode = 'EMPTY_RESPONSE';
@@ -792,8 +861,8 @@ export function apply(ctx, config = {}) {
           }
           return;
         }
-        const locale = /^en\b/i.test(request.headers?.['accept-language']) ? 'en' : 'ru';
-        const validated = validateAuditRequest(body);
+        const locale = detectLocale(request.headers?.['accept-language']);
+        const validated = validateAuditRequest(body, locale);
         if (!validated.ok) {
           sendJson(response, validated.status, {
             error: validated.error,
@@ -843,8 +912,8 @@ export function apply(ctx, config = {}) {
             respondJson(404, {
               error: 'project-not-found',
               message: validated.projectPath
-                ? 'Папка проекта не найдена.'
-                : 'Проект не найден в projects.md.',
+                ? pickLocale(locale, 'Папка проекта не найдена.', 'Project folder not found.', '未找到项目文件夹。')
+                : pickLocale(locale, 'Проект не найден в projects.md.', 'Project not found in projects.md.', '在 projects.md 中未找到项目。'),
             });
             return;
           }
@@ -860,7 +929,12 @@ export function apply(ctx, config = {}) {
             if (!file) {
               respondJson(400, {
                 error: 'file-not-found',
-                message: `Файл «${relative}» не найден среди исходных файлов проекта. Обнови список файлов.`,
+                message: pickLocale(
+                  locale,
+                  `Файл «${relative}» не найден среди исходных файлов проекта. Обнови список файлов.`,
+                  `File "${relative}" was not found among the project source files. Refresh the file list.`,
+                  `在项目源文件中未找到文件「${relative}」。请刷新文件列表。`,
+                ),
               });
               return;
             }
@@ -883,7 +957,12 @@ export function apply(ctx, config = {}) {
         if (!limits.supported) {
           respondJson(422, {
             error: 'context-too-small',
-            message: `Окно выбранной модели (${limits.contextWindow} токенов) слишком маленькое для полного аудита. Нужно не меньше ${MIN_AUDIT_CONTEXT_WINDOW} токенов.`,
+            message: pickLocale(
+              locale,
+              `Окно выбранной модели (${limits.contextWindow} токенов) слишком маленькое для полного аудита. Нужно не меньше ${MIN_AUDIT_CONTEXT_WINDOW} токенов.`,
+              `The selected model context window (${limits.contextWindow} tokens) is too small for a full audit. At least ${MIN_AUDIT_CONTEXT_WINDOW} tokens are required.`,
+              `所选模型的上下文窗口（${limits.contextWindow} token）太小，无法进行完整审计。至少需要 ${MIN_AUDIT_CONTEXT_WINDOW} 个 token。`,
+            ),
           });
           return;
         }
@@ -893,7 +972,12 @@ export function apply(ctx, config = {}) {
         if (selectedChars > limits.maxTotalChars) {
           respondJson(413, {
             error: 'audit-too-large',
-            message: `Выбранные файлы занимают ${selectedChars} символов с учётом разметки, а лимит для этой модели — ${limits.maxTotalChars} (до ${limits.maxBatches} пакетов). Сними часть файлов и повтори.`,
+            message: pickLocale(
+              locale,
+              `Выбранные файлы занимают ${selectedChars} символов с учётом разметки, а лимит для этой модели — ${limits.maxTotalChars} (до ${limits.maxBatches} пакетов). Сними часть файлов и повтори.`,
+              `The selected files take ${selectedChars} characters with markup, while the limit for this model is ${limits.maxTotalChars} (up to ${limits.maxBatches} batches). Deselect some files and retry.`,
+              `所选文件连同标记共占 ${selectedChars} 个字符，而此模型的限制为 ${limits.maxTotalChars}（最多 ${limits.maxBatches} 批）。请取消部分文件后重试。`,
+            ),
           });
           return;
         }
@@ -901,14 +985,19 @@ export function apply(ctx, config = {}) {
         if (batches.length === 0) {
           respondJson(400, {
             error: 'no-content',
-            message: 'В выбранных файлах нет текста для аудита.',
+            message: pickLocale(locale, 'В выбранных файлах нет текста для аудита.', 'The selected files contain no text for the audit.', '所选文件中没有可供审计的文本。'),
           });
           return;
         }
         if (batches.length > limits.maxBatches) {
           respondJson(413, {
             error: 'audit-too-many-batches',
-            message: `Выбранные файлы требуют ${batches.length} пакетов, а для этой модели доступно ${limits.maxBatches}. Сними часть файлов и повтори.`,
+            message: pickLocale(
+              locale,
+              `Выбранные файлы требуют ${batches.length} пакетов, а для этой модели доступно ${limits.maxBatches}. Сними часть файлов и повтори.`,
+              `The selected files require ${batches.length} batches, but only ${limits.maxBatches} are available for this model. Deselect some files and retry.`,
+              `所选文件需要 ${batches.length} 个批次，而此模型仅支持 ${limits.maxBatches} 个。请取消部分文件后重试。`,
+            ),
           });
           return;
         }
@@ -974,10 +1063,22 @@ export function apply(ctx, config = {}) {
               if (coverage?.pending) saved.documentReady = false;
             } catch (error) {
               if (error.code === 'coverage-identity-mismatch') saved.documentReady = false;
-              else coverageError = 'Отчёт сохранён, но не удалось обновить карту проверенных файлов.';
+              else {
+                coverageError = pickLocale(
+                  locale,
+                  'Отчёт сохранён, но не удалось обновить карту проверенных файлов.',
+                  'The report was saved, but the checked-file map could not be updated.',
+                  '报告已保存，但无法更新已检查文件地图。',
+                );
+              }
             }
           } catch {
-            saveError = 'Отчёт готов, но не удалось сохранить его в историю Code Mentor.';
+            saveError = pickLocale(
+              locale,
+              'Отчёт готов, но не удалось сохранить его в историю Code Mentor.',
+              'The report is ready, but it could not be saved to Code Mentor history.',
+              '报告已生成，但无法保存到 Code Mentor 历史记录。',
+            );
           }
           if (connection.isGone()) return;
           const snapshot = saved?.snapshot || selectedSnapshot;
@@ -1015,10 +1116,18 @@ export function apply(ctx, config = {}) {
           if (locale === 'en') {
             system = system.replaceAll('по-русски', 'in English').replaceAll(' вместо ', ' instead of ') +
               '\nWrite all human-readable findings, checks, fixes and reviewer explanations in English. Preserve JSON keys, delimiters, literal code and verbatim evidence.';
+          } else if (locale === 'zh') {
+            system = system.replaceAll('по-русски', '用简体中文').replaceAll(' вместо ', ' 而非 ') +
+              '\n请用简体中文书写所有人类可读的发现、检查、修复和审查员说明。保留 JSON 键、分隔符、字面代码和逐字证据。';
           }
           const fit = promptFits(system, userText, contextWindow);
           if (!fit.fits) {
-            throw new AuditError(`Собранный запрос к модели (${fit.chars} символов) не помещается в доступный объём окна выбранной модели (${fit.budget} символов с запасом на ответ). Выбери меньше файлов и повтори аудит.`);
+            throw new AuditError(pickLocale(
+              locale,
+              `Собранный запрос к модели (${fit.chars} символов) не помещается в доступный объём окна выбранной модели (${fit.budget} символов с запасом на ответ). Выбери меньше файлов и повтори аудит.`,
+              `The assembled model request (${fit.chars} characters) does not fit into the selected model window (${fit.budget} characters including the answer reserve). Choose fewer files and retry the audit.`,
+              `组装好的模型请求（${fit.chars} 个字符）超出了所选模型窗口的可用空间（${fit.budget} 个字符，含回答预留）。请选择更少的文件并重试审计。`,
+            ));
           }
           const maxAttempts = meta.retryable ? MAX_MODEL_ATTEMPTS : 1;
           const logFailure = (code, status, attempt) => appendAiErrorLog(workspacePath, {
@@ -1087,7 +1196,12 @@ export function apply(ctx, config = {}) {
                   // Normal completion: the only successful reason.
                 } else if (reason.kind === 'max-tokens') {
                   failureCode = 'MAX_TOKENS';
-                  failure = 'Модель достигла лимита длины ответа. Выбери меньше файлов или повтори.';
+                  failure = pickLocale(
+                    locale,
+                    'Модель достигла лимита длины ответа. Выбери меньше файлов или повтори.',
+                    'The response reached the token limit. Choose fewer files or retry.',
+                    '模型达到了回答长度上限。请选择更少的文件或重试。',
+                  );
                 } else if (reason.kind === 'error') {
                 const info = aiErrorInfo(reason.failure);
                 failureCode = info.code;
@@ -1095,16 +1209,31 @@ export function apply(ctx, config = {}) {
                 failure = friendlyAiError(reason.failure, locale);
                 } else if (reason.kind === 'aborted') {
                   failureCode = 'ABORTED';
-                  failure = 'Генерация была остановлена до завершения ответа. Повтори аудит.';
+                  failure = pickLocale(
+                    locale,
+                    'Генерация была остановлена до завершения ответа. Повтори аудит.',
+                    'Generation stopped before completion. Retry the audit.',
+                    '生成在回答完成前被停止。请重试审计。',
+                  );
                 } else {
                   failureCode = 'UNEXPECTED_FINISH';
-                  failure = 'Модель завершила ответ необычным способом. Попробуй ещё раз.';
+                  failure = pickLocale(
+                    locale,
+                    'Модель завершила ответ необычным способом. Попробуй ещё раз.',
+                    'The response ended unexpectedly. Try again.',
+                    '模型以异常方式结束了回答。请再试一次。',
+                  );
                 }
               }
             }
             if (!failure && !sawFinish && !connection.isGone()) {
               failureCode = 'NO_FINISH';
-              failure = 'Модель не подтвердила завершение ответа. Повтори аудит.';
+              failure = pickLocale(
+                locale,
+                'Модель не подтвердила завершение ответа. Повтори аудит.',
+                'The model did not confirm completion. Retry the audit.',
+                '模型没有确认回答已完成。请重试审计。',
+              );
             }
             if (!failure && sawFinish && !connection.isGone() && !text.trim()) {
               failureCode = 'EMPTY_RESPONSE';
@@ -1184,8 +1313,18 @@ export function apply(ctx, config = {}) {
               ? corruptSource.batchIndex
               : null;
             const reason = corruptSource
-              ? `Структурированный ответ пакета ${failedBatch ?? '?'} не разобран полностью; итоговый отчёт не сформирован.`
-              : 'Структурированный ответ синтеза не разобран полностью; итоговый отчёт не сформирован.';
+              ? pickLocale(
+                locale,
+                `Структурированный ответ пакета ${failedBatch ?? '?'} не разобран полностью; итоговый отчёт не сформирован.`,
+                `The structured response of batch ${failedBatch ?? '?'} could not be fully parsed; the final report was not produced.`,
+                `第 ${failedBatch ?? '?'} 批的结构化响应未能完全解析；未生成最终报告。`,
+              )
+              : pickLocale(
+                locale,
+                'Структурированный ответ синтеза не разобран полностью; итоговый отчёт не сформирован.',
+                'The structured synthesis response could not be fully parsed; the final report was not produced.',
+                '综合阶段的结构化响应未能完全解析；未生成最终报告。',
+              );
             return {
               partial: {
                 reason,
@@ -1249,7 +1388,7 @@ export function apply(ctx, config = {}) {
               let fit = null;
               let sentGroup = [];
               for (const contextLimit of [50000, 20000, 8000, 0]) {
-                pack = buildReviewContextPack(snapshot, group, contextLimit);
+                pack = buildReviewContextPack(snapshot, group, contextLimit, locale);
                 sentGroup = [];
                 for (const candidate of group) {
                   const requiredRefs = [...(candidate.evidence || []), ...(candidate._contextRefs || [])];
@@ -1267,6 +1406,7 @@ export function apply(ctx, config = {}) {
                   projectName,
                   candidates: sentGroup,
                   contextText: pack.text,
+                  locale,
                 });
                 fit = promptFits(prompt.system, prompt.user, contextWindow);
                 if (fit.fits) break;
@@ -1312,7 +1452,16 @@ export function apply(ctx, config = {}) {
                   retryable: false,
                 });
               } catch {
-                result = { text: '', failure: 'Модель не ответила на перепроверку.', failureCode: 'REVIEW_FAILED' };
+                result = {
+                  text: '',
+                  failure: pickLocale(
+                    locale,
+                    'Модель не ответила на перепроверку.',
+                    'The model did not answer the re-verification request.',
+                    '模型未回答复核请求。',
+                  ),
+                  failureCode: 'REVIEW_FAILED',
+                };
               }
               if (connection.isGone()) {
                 verification.skippedReason = 'stopped';
@@ -1447,7 +1596,12 @@ export function apply(ctx, config = {}) {
             emptyList: Boolean(parsed.emptyList),
           };
         };
-        const answerKindText = {
+        const answerKindText = locale === 'zh' ? {
+          empty: '空响应',
+          missing: '缺少必需的服务块',
+          corrupt: '必需的服务块结构损坏',
+          failure: '模型请求未执行',
+        } : {
           empty: 'пустой ответ',
           missing: 'отсутствует обязательный служебный блок',
           corrupt: 'повреждена структура обязательного служебного блока',
@@ -1456,6 +1610,21 @@ export function apply(ctx, config = {}) {
         const failureReason = (failures, total) => {
           const batchFailures = failures.filter(entry => entry.stage === 'batch');
           const synthesisFailure = failures.find(entry => entry.stage === 'synthesis');
+          if (locale === 'zh') {
+            if (synthesisFailure) {
+              const detail = synthesisFailure.message
+                ? synthesisFailure.message
+                : `模型在最终综合中返回了${answerKindText[synthesisFailure.kind] || '无效响应'}。`;
+              return `丢失了必需的最终综合结构化响应：${detail} 未生成最终报告；下方保留了可用的批次回答。`;
+            }
+            const list = batchFailures.map(entry => (
+              `第 ${entry.index} 批（共 ${total} 批）—— ${entry.message || answerKindText[entry.kind] || '响应未解析'}`
+            )).join('；');
+            const good = batchFailures.length > 0
+              ? Math.max(0, total - (new Set(batchFailures.map(entry => entry.index)).size))
+              : 0;
+            return `丢失了必需的结构化响应：${list}。未生成最终报告；可用回答：${good} / ${total}。`;
+          }
           if (synthesisFailure) {
             const detail = synthesisFailure.message
               ? synthesisFailure.message
@@ -1479,13 +1648,15 @@ export function apply(ctx, config = {}) {
           const partialSnapshot = buildEvidenceSnapshot({ files: selectedFiles, batches, projectName, projectPath: project.realPath });
           const memoText = memo => {
             const prepared = prepareCandidates([{ text: memo.text, batchIndex: memo.index }], partialSnapshot);
-            const lines = ['Краткая сводка пакета ' + memo.index + '. Получено гипотез: '
-              + prepared.candidates.length + '. Проверка не завершена.'];
+            const lines = locale === 'zh'
+              ? [`第 ${memo.index} 批简要摘要。获得假设：${prepared.candidates.length} 个。核查未完成。`]
+              : ['Краткая сводка пакета ' + memo.index + '. Получено гипотез: '
+                + prepared.candidates.length + '. Проверка не завершена.'];
             for (const candidate of prepared.candidates) {
               const item = publicEvidenceItem(candidate);
               if (!item.evidence.length || item.problems.length) continue;
               const refs = item.evidence.map(ref => ref.path + ':' + ref.from + '–' + ref.to);
-              lines.push('Гипотеза (' + refs.join(', ') + '): ' + item.claim.replace(/\s+/g, ' '));
+              lines.push((locale === 'zh' ? '假设（' : 'Гипотеза (') + refs.join(', ') + (locale === 'zh' ? '）：' : '): ') + item.claim.replace(/\s+/g, ' '));
             }
             return redactSensitiveText(lines.join('\n'));
           };
@@ -1530,11 +1701,11 @@ export function apply(ctx, config = {}) {
           if (batches.length === 1) {
             writeEvent(response, { type: 'progress', phase: 'report', total: 1, single: true });
             const userText = buildSingleAuditUserMessage({
-              projectName, focus, coverage, totalProjectFiles, batch: batches[0], scanStats: scan,
+              projectName, focus, coverage, totalProjectFiles, batch: batches[0], scanStats: scan, locale,
             });
             // Keep unvalidated model output local until the official sections are ready.
             const { text, failure } = await callModel(
-              buildAuditSystemPrompt({ projectName }),
+              buildAuditSystemPrompt({ projectName, locale }),
               userText,
               null,
               { stage: 'single' },
@@ -1580,10 +1751,13 @@ export function apply(ctx, config = {}) {
               totalProjectFiles,
               scanStats: scan,
               batchCount: batches.length,
+              locale,
             });
             const batchSystem = memoPlan.perBatchChars > 0
-              ? `${buildBatchSystemPrompt()}\n\nБюджет промежуточного отчёта: не более ${memoPlan.perBatchChars} символов. Сохрани все важные находки и оговорки, но не пересказывай код целиком.`
-              : buildBatchSystemPrompt();
+              ? `${buildBatchSystemPrompt(locale)}\n\n${locale === 'zh'
+                ? `中间报告预算：不超过 ${memoPlan.perBatchChars} 个字符。保留所有重要发现和保留说明，但不要整段重述代码。`
+                : `Бюджет промежуточного отчёта: не более ${memoPlan.perBatchChars} символов. Сохрани все важные находки и оговорки, но не пересказывай код целиком.`}`
+              : buildBatchSystemPrompt(locale);
             const memos = [];
             for (const batch of batches) {
               if (connection.isGone()) break;
@@ -1594,7 +1768,7 @@ export function apply(ctx, config = {}) {
                 total: batches.length,
                 files: batch.files,
               });
-              const userText = buildBatchUserMessage({ projectName, focus, batch });
+              const userText = buildBatchUserMessage({ projectName, focus, batch }, locale);
               const { text, failure } = await callModel(batchSystem, userText, null, {
                 stage: 'batch',
                 batchIndex: batch.index,
@@ -1640,14 +1814,19 @@ export function apply(ctx, config = {}) {
                 total: batches.length,
                 single: false,
               });
-              const synthesisSystem = buildAuditSystemPrompt({ synthesis: true, projectName });
+              const synthesisSystem = buildAuditSystemPrompt({ synthesis: true, projectName, locale });
               const userText = buildSynthesisUserMessage({
-                projectName, focus, coverage, totalProjectFiles, batchReports: memoTexts, scanStats: scan,
+                projectName, focus, coverage, totalProjectFiles, batchReports: memoTexts, scanStats: scan, locale,
               });
               const fit = promptFits(synthesisSystem, userText, contextWindow);
               if (!fit.fits) {
                 sendPartial(
-                  `Итоговый запрос (${fit.chars} символов) не помещается в доступный объём окна модели (${fit.budget} символов с запасом на ответ). Итоговый отчёт не сформирован, но ответы по пакетам сохранены ниже.`,
+                  pickLocale(
+                    locale,
+                    `Итоговый запрос (${fit.chars} символов) не помещается в доступный объём окна модели (${fit.budget} символов с запасом на ответ). Итоговый отчёт не сформирован, но ответы по пакетам сохранены ниже.`,
+                    `The final request (${fit.chars} characters) does not fit into the available model window (${fit.budget} characters including the answer reserve). The final report was not produced, but the batch responses are kept below.`,
+                    `最终请求（${fit.chars} 个字符）超出了模型窗口的可用空间（${fit.budget} 个字符，含回答预留）。未生成最终报告，但下方保留了各批次的回答。`,
+                  ),
                   memos,
                 );
               } else {

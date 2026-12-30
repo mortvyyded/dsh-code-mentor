@@ -8,9 +8,9 @@
 
 [![Релиз](https://img.shields.io/github/v/release/mortvyyded/dsh-code-mentor?color=2860ac&label=release)](https://github.com/mortvyyded/dsh-code-mentor/releases/latest)
 ![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.1%20%5E-263348)
-![Языки](https://img.shields.io/badge/интерфейс-English%20%2F%20Русский-177757)
+![Языки](https://img.shields.io/badge/интерфейс-English%20%2F%20Русский%20%2F%20中文-177757)
 
-[English](README.md) · **Русский** · [Скачать](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) · [Сообщить об ошибке](https://github.com/mortvyyded/dsh-code-mentor/issues)
+[English](README.md) · **Русский** · [中文](README.zh.md) · [Скачать](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) · [Сообщить об ошибке](https://github.com/mortvyyded/dsh-code-mentor/issues)
 
 </div>
 
@@ -29,11 +29,11 @@
 
 Понадобится DeepSeek Harness с настроенной моделью и профилем Desktop либо Web. Версия DSH по манифесту — `^0.4.0-rc.1`. Для отдельной HTML-сводки нужен Python 3.10+ с командой `python`.
 
-1. Скачайте **[dsh-code-mentor-0.3.2.tgz](https://github.com/mortvyyded/dsh-code-mentor/releases/download/v0.3.2/dsh-code-mentor-0.3.2.tgz)**. Откройте терминал в папке загрузок.
+1. Скачайте **[dsh-code-mentor-0.3.3.tgz](https://github.com/mortvyyded/dsh-code-mentor/releases/download/v0.3.3/dsh-code-mentor-0.3.3.tgz)**. Откройте терминал в папке загрузок.
 2. Закройте DSH Desktop и выполните команду. Для DSH Web замените `desktop` на `web`.
 
 ```sh
-dsh plugin --profile desktop add ./dsh-code-mentor-0.3.2.tgz
+dsh plugin --profile desktop add ./dsh-code-mentor-0.3.3.tgz
 ```
 
 3. Запустите DSH и откройте **Code Mentor**. Нажмите **Пример с ошибками** → **Проверить и исправить**. Сначала просмотрите изменения. Применение правок меняет только текст в редакторе.
