@@ -36,6 +36,8 @@ Use DeepSeek Harness with a compatible Desktop or Web profile and a configured m
 dsh plugin --profile desktop add ./dsh-code-mentor-0.3.3.tgz
 ```
 
+The package is not published to npm, so `dsh plugin add dsh-code-mentor` will not find it. You can install directly from GitHub instead: `dsh plugin --profile desktop add https://github.com/mortvyyded/dsh-code-mentor`.
+
 3. Start DSH and open **Code Mentor**. Select **Buggy sample** → **Check and fix**. Review changes before applying them. The editor leaves the original file on disk untouched.
 
 ## Project audits

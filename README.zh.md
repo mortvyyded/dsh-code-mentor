@@ -36,6 +36,8 @@
 dsh plugin --profile desktop add ./dsh-code-mentor-0.3.3.tgz
 ```
 
+该包尚未发布到 npm，因此 `dsh plugin add dsh-code-mentor` 找不到它。也可以直接从 GitHub 安装：`dsh plugin --profile desktop add https://github.com/mortvyyded/dsh-code-mentor`。
+
 3. 启动 DSH 并打开 **Code Mentor**。选择 **含错误的示例**（Buggy sample）→ **检查并修复**（Check and fix）。应用前请先查看修改。编辑器不会改动磁盘上的原始文件。
 
 ## 项目审计

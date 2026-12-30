@@ -36,6 +36,8 @@
 dsh plugin --profile desktop add ./dsh-code-mentor-0.3.3.tgz
 ```
 
+Пакет не опубликован в npm, поэтому `dsh plugin add dsh-code-mentor` его не найдёт. Можно установить прямо с GitHub: `dsh plugin --profile desktop add https://github.com/mortvyyded/dsh-code-mentor`.
+
 3. Запустите DSH и откройте **Code Mentor**. Нажмите **Пример с ошибками** → **Проверить и исправить**. Сначала просмотрите изменения. Применение правок меняет только текст в редакторе.
 
 ## Аудит проекта
