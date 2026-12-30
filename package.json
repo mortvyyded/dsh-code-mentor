@@ -1,0 +1,63 @@
+{
+  "name": "dsh-code-mentor",
+  "version": "0.3.2",
+  "private": true,
+  "type": "module",
+  "description": "Code Mentor workspace inside DeepSeek Harness: built-in AI code review, fixes and full project audit, plus the learning progress panel.",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/summary.js",
+    "lib/score-number.js",
+    "lib/ai.js",
+    "lib/projects.js",
+    "lib/audit.js",
+    "lib/reports.js",
+    "lib/history.js",
+    "lib/authorship.js",
+    "lib/coverage.js",
+    "lib/evidence.js",
+    "lib/locking.js",
+    "lib/data-journal.js",
+    "lib/report-path.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "README.ru.md",
+    "tools/*.py"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "slots",
+        "locale"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node scripts/run-tests.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mortvyyded/dsh-code-mentor.git"
+  },
+  "homepage": "https://github.com/mortvyyded/dsh-code-mentor"
+}

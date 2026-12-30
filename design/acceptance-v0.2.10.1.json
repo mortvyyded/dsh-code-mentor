@@ -1,0 +1,573 @@
+{
+  "release": "0.2.10.1",
+  "base": "0.2.10 после исправления рендера",
+  "source": "audits/2026-12-28-code-mentor-v0.2.10.md",
+  "instructions": "Копировать для результатов в reports/acceptance-v0.2.10.1.json. Сохранять исходные идентификаторы. В evidence указывать файл, тест, команду и наблюдаемый результат. Исходные отметки не являются результатами.",
+  "states": [
+    "pending",
+    "pass",
+    "fail",
+    "blocked"
+  ],
+  "checks": [
+    {
+      "id": "S1",
+      "priority": "critical",
+      "stage": 1,
+      "legacy": [
+        "C1",
+        "UI-5"
+      ],
+      "standards": [
+        1,
+        4
+      ],
+      "title": "Чужая оценка и конфликт ссылок",
+      "expect": "Неверные границы notes и конфликт путей не изменяют спорную строку. CLI связывает новый документ явно.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S2",
+      "priority": "critical",
+      "stage": 1,
+      "legacy": [
+        "C1",
+        "UI-5"
+      ],
+      "standards": [
+        1,
+        4
+      ],
+      "title": "Устаревшее подтверждение",
+      "expect": "Старое удаление и оценка не меняют новый документ или изменившуюся связь.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S3",
+      "priority": "critical",
+      "stage": 1,
+      "legacy": [
+        "C2"
+      ],
+      "standards": [
+        2,
+        4
+      ],
+      "title": "Одновременная запись",
+      "expect": "Два процесса не пересекаются в критической секции. Подтверждённые изменения не теряются.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S4",
+      "priority": "critical",
+      "stage": 1,
+      "legacy": [
+        "C3"
+      ],
+      "standards": [
+        3,
+        6
+      ],
+      "title": "Восстановление и повторное имя",
+      "expect": "После двух восстановлений нет потерь, дублей и удаления чужих файлов. Конфликты видимы до записи.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S5",
+      "priority": "major",
+      "stage": 2,
+      "legacy": [
+        "M3"
+      ],
+      "standards": [
+        7
+      ],
+      "title": "Подлинность покрытия",
+      "expect": "Недостоверное старое событие не подтверждает файл. Точные имена и хеши снимка сохранены.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S6",
+      "priority": "major",
+      "stage": 2,
+      "legacy": [
+        "M4"
+      ],
+      "standards": [
+        7
+      ],
+      "title": "Конкуренция и недоступность карты",
+      "expect": "Новая запись другого проекта остаётся. Недоступная карта не даёт зелёного статуса.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S7",
+      "priority": "major",
+      "stage": 3,
+      "legacy": [
+        "M6",
+        "UI-1"
+      ],
+      "standards": [],
+      "title": "Пустой итог редактора",
+      "expect": "Отклонение вставки при принятом удалении не позволяет применить или скопировать пустой итог.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S8",
+      "priority": "major",
+      "stage": 3,
+      "legacy": [
+        "M2",
+        "UI-6"
+      ],
+      "standards": [],
+      "title": "Устаревшее открытие из прогресса",
+      "expect": "Поздние ответы и ошибки не могут заменить новый отчёт, сбросить поток или помешать остановке.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S9",
+      "priority": "major",
+      "stage": 4,
+      "legacy": [
+        "M7",
+        "UI-7"
+      ],
+      "standards": [
+        8
+      ],
+      "title": "Учебные действия",
+      "expect": "Ограничения и даты повторения у рабочих записей не вызывают учебных рекомендаций.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S10",
+      "priority": "major",
+      "stage": 4,
+      "legacy": [
+        "M7"
+      ],
+      "standards": [
+        1
+      ],
+      "title": "Адрес отчёта в прогрессе",
+      "expect": "Переход ведёт к единственному подтверждённому документу или истории подходящего проекта.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S11",
+      "priority": "major",
+      "stage": 2,
+      "legacy": [
+        "M8",
+        "m1",
+        "m8"
+      ],
+      "standards": [
+        5,
+        6
+      ],
+      "title": "Неполное сохранение",
+      "expect": "Состояния записи, карты, HTML и соединения различимы. Повтор производного шага не создаёт новый аудит.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S12",
+      "priority": "major",
+      "stage": 1,
+      "legacy": [
+        "C2",
+        "m8"
+      ],
+      "standards": [
+        5
+      ],
+      "title": "Порядок сборки HTML",
+      "expect": "Медленная старая сборка не затирает новую. Ошибка сохраняет последнюю рабочую версию.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S13",
+      "priority": "major",
+      "stage": 3,
+      "legacy": [
+        "UI-2"
+      ],
+      "standards": [],
+      "title": "Метаданные отчёта",
+      "expect": "У свежего и сохранённого документа совпадают доверенные время, состав, диапазоны и число файлов.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S14",
+      "priority": "major",
+      "stage": 0,
+      "legacy": [
+        "m9"
+      ],
+      "standards": [
+        10
+      ],
+      "title": "Тесты и откат",
+      "expect": "Штатная команда охватывает все модули. Снимок и обратный переход проверены на копии.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S15",
+      "priority": "minor",
+      "stage": 3,
+      "legacy": [
+        "m2"
+      ],
+      "standards": [],
+      "title": "Удаление при смене проекта",
+      "expect": "После смены режима ответ Demo не меняет список, статус и выбранный документ Beta.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S16",
+      "priority": "minor",
+      "stage": 4,
+      "legacy": [
+        "m3"
+      ],
+      "standards": [
+        9
+      ],
+      "title": "Момент и календарная дата",
+      "expect": "Метка Z и её эквивалент с локальным смещением совпадают во всех представлениях.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S17",
+      "priority": "minor",
+      "stage": 2,
+      "legacy": [
+        "m4"
+      ],
+      "standards": [],
+      "title": "Пробелы и вложенный статус",
+      "expect": "Пробельный ответ не успешен. Числовой статус и код доступны без сырых данных.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S18",
+      "priority": "minor",
+      "stage": 4,
+      "legacy": [
+        "m5",
+        "m9"
+      ],
+      "standards": [],
+      "title": "Ограничения обхода",
+      "expect": "Глубина и отказ чтения видны в интерфейсе и итоговом запросе. Справка различает чтение и отправку.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S19",
+      "priority": "minor",
+      "stage": 4,
+      "legacy": [
+        "UI-3",
+        "UI-6"
+      ],
+      "standards": [],
+      "title": "Пути и ширина панели",
+      "expect": "Разные пути различимы. Узкая встроенная панель складывается в одну колонку.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S20",
+      "priority": "minor",
+      "stage": 4,
+      "legacy": [
+        "UI-4",
+        "M1"
+      ],
+      "standards": [],
+      "title": "Счётчик частичного выбора",
+      "expect": "Показан один отказ для src и ни одного при ручном выборе. Скрытые отметки объяснены.",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "S21",
+      "priority": "minor",
+      "stage": 4,
+      "legacy": [
+        "UI-7"
+      ],
+      "standards": [],
+      "title": "Доступность графика",
+      "expect": "Три записи доступны с клавиатуры. У пропуска нет точки с нулём.",
+      "status": "pending",
+      "evidence": []
+    }
+  ],
+  "regressions": [
+    {
+      "id": "R1",
+      "legacy": [
+        "M1"
+      ],
+      "title": "Отправка, Shift, фильтры, лимит тела",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "R2",
+      "legacy": [
+        "M5"
+      ],
+      "title": "Переполнение синтеза и частичный ответ",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "R3",
+      "legacy": [
+        "m6"
+      ],
+      "title": "Последовательное открытие файлов",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "R4",
+      "legacy": [
+        "m7"
+      ],
+      "title": "Валидация CLI и дробные баллы",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "R5",
+      "legacy": [
+        "UI-7"
+      ],
+      "title": "Рендер зарегистрированной страницы при загрузке истории",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "R6",
+      "legacy": [
+        "m9"
+      ],
+      "title": "Поставка, версия, локали, команды и откат",
+      "status": "pending",
+      "evidence": []
+    }
+  ],
+  "live": [
+    {
+      "id": "L1",
+      "title": "DSH и переходы вкладок",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "L2",
+      "title": "Системный диалог",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "L3",
+      "title": "Реальный ответ в редакторе",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "L4",
+      "title": "Реальный ответ в аудите",
+      "status": "pending",
+      "evidence": []
+    }
+  ],
+  "fixtures": {
+    "links": {
+      "reports": [
+        "audits/A.md",
+        "audits/A-2.md",
+        "audits/B.md",
+        "audits/Тест с пробелом-2.md"
+      ],
+      "invalidForA": [
+        "other-audits/A.md",
+        "prefixaudits/A.md",
+        "audits/A.mdБ",
+        "audits/A.md.bak",
+        "audits/A-2.md"
+      ],
+      "conflicting": {
+        "kind": "audit",
+        "report_path": "audits/A.md",
+        "reportPath": "audits/B.md",
+        "mentor": 9
+      },
+      "ambiguousNotes": "audits/A.md и audits/B.md",
+      "validNotes": "Отчёт `audits/Тест с пробелом-2.md`"
+    },
+    "editor": {
+      "original": "a\n",
+      "fixed": "\nb",
+      "accept": [
+        "delete"
+      ],
+      "reject": [
+        "insert"
+      ],
+      "merged": "",
+      "applyEnabled": false,
+      "copyEnabled": false
+    },
+    "selector": {
+      "maxTotalChars": 100,
+      "files": [
+        {
+          "path": "src/A.js",
+          "chars": 60,
+          "status": "audited"
+        },
+        {
+          "path": "src/B.js",
+          "chars": 50,
+          "status": "new"
+        },
+        {
+          "path": "src/C.js",
+          "chars": 25,
+          "status": "changed"
+        },
+        {
+          "path": "Packages/one.js",
+          "chars": 80,
+          "status": "new"
+        },
+        {
+          "path": "Packages/two.js",
+          "chars": 80,
+          "status": "new"
+        }
+      ],
+      "group": "src",
+      "selected": [
+        "src/A.js",
+        "src/C.js"
+      ],
+      "selectedChars": 85,
+      "blocked": [
+        "src/B.js"
+      ],
+      "blockedChars": 50
+    },
+    "paths": [
+      "Packages/same-same-same-same-same-same-same-same-same-same-same-same-same-same-alpha/common/sub/index.js",
+      "Packages/same-same-same-same-same-same-same-same-same-same-same-same-same-same-bravo/common/sub/index.js",
+      " main.js",
+      "main.js",
+      "src/проверка игры.lua"
+    ],
+    "progress": [
+      {
+        "ts": "2026-12-27T22:30:00Z",
+        "project": "Alpha",
+        "kind": "audit",
+        "topic": "Sample 0",
+        "mentor": 7.5,
+        "mentor_by": "user",
+        "learner": null,
+        "unclear": [
+          "Не проверен запуск сервера"
+        ]
+      },
+      {
+        "ts": "2026-12-27T22:31:00Z",
+        "project": "Beta",
+        "kind": "audit",
+        "topic": "Sample 1",
+        "mentor": 8,
+        "mentor_by": "self",
+        "learner": null,
+        "unclear": []
+      },
+      {
+        "ts": "2026-12-27T22:32:00Z",
+        "project": "Gamma",
+        "kind": "audit",
+        "topic": "Sample 2",
+        "mentor": null,
+        "mentor_by": null,
+        "learner": null,
+        "unclear": []
+      }
+    ],
+    "dueCode": {
+      "ts": "2026-12-21",
+      "project": "Demo",
+      "kind": "audit",
+      "topic": "Review",
+      "review_next": "2026-12-22",
+      "unclear": []
+    },
+    "today": "2026-12-23",
+    "times": [
+      "2026-12-27T22:30:00Z",
+      "2026-12-28T01:30:00+03:00",
+      "2026-12-27"
+    ],
+    "payloadBytes": [
+      524288,
+      524289
+    ],
+    "synthesis": {
+      "contextWindow": 32000,
+      "sourceChars": 143000,
+      "completedBatches": 6,
+      "memoChars": 18000,
+      "expectedCalls": 6,
+      "expectedTerminal": "partial"
+    },
+    "layout": {
+      "locale": [
+        "ru",
+        "en"
+      ],
+      "viewportWidths": [
+        720,
+        1120
+      ],
+      "viewportHeights": [
+        768,
+        1032
+      ],
+      "outerWidth": 1540,
+      "containerWidths": [
+        720,
+        1120
+      ]
+    }
+  }
+}

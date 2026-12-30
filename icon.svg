@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Code Mentor">
+  <defs>
+    <linearGradient id="cmIconBg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5B6CF6"/>
+      <stop offset="1" stop-color="#7A4FE0"/>
+    </linearGradient>
+    <linearGradient id="cmIconCap" x1="34" y1="36" x2="96" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6E2FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#cmIconBg)"/>
+  <path d="M18 51 64 31l46 20-46 20L18 51Z" fill="url(#cmIconCap)"/>
+  <path d="M36 61v15c8.5 9 18 13 28 13s19.5-4 28-13V61" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+  <path d="M104 54v20" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="104" cy="79" r="4.5" fill="#FFFFFF"/>
+  <path d="m46 94-7 7 7 7M82 94l7 7-7 7M68 92l-8 22" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

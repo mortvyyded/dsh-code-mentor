@@ -1,0 +1,10 @@
+node_modules/
+reports/
+progress/
+audits/
+*.tgz
+*.log
+*.pyc
+__pycache__/
+dashboard.html
+.env*

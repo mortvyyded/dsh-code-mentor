@@ -1,0 +1,157 @@
+[
+  {
+    "type": "progress",
+    "phase": "preparing",
+    "totalBatches": 6,
+    "total": 6,
+    "files": [
+      "src/demo.js"
+    ],
+    "chars": 150642,
+    "snapshot": {
+      "project": "Demo",
+      "projectPath": "Demo",
+      "generatedAt": "2026-12-28T11:25:30.624Z",
+      "reportPath": null,
+      "reportId": "",
+      "fileCount": 1,
+      "files": [
+        {
+          "path": "src/demo.js",
+          "ranges": [
+            "1–1"
+          ]
+        }
+      ]
+    },
+    "scan": {
+      "totalChars": 143000,
+      "truncated": false,
+      "skippedLarge": 0,
+      "skippedUnreadable": 0,
+      "skippedBinary": 0,
+      "skippedEmpty": 0,
+      "skippedDirs": [],
+      "depthLimitDirs": [],
+      "readErrors": [],
+      "totalFiles": 1
+    }
+  },
+  {
+    "type": "progress",
+    "phase": "batch",
+    "index": 1,
+    "total": 6,
+    "files": [
+      "src/demo.js"
+    ]
+  },
+  {
+    "type": "progress",
+    "phase": "batch",
+    "index": 2,
+    "total": 6,
+    "files": [
+      "src/demo.js"
+    ]
+  },
+  {
+    "type": "progress",
+    "phase": "batch",
+    "index": 3,
+    "total": 6,
+    "files": [
+      "src/demo.js"
+    ]
+  },
+  {
+    "type": "progress",
+    "phase": "batch",
+    "index": 4,
+    "total": 6,
+    "files": [
+      "src/demo.js"
+    ]
+  },
+  {
+    "type": "progress",
+    "phase": "batch",
+    "index": 5,
+    "total": 6,
+    "files": [
+      "src/demo.js"
+    ]
+  },
+  {
+    "type": "progress",
+    "phase": "batch",
+    "index": 6,
+    "total": 6,
+    "files": [
+      "src/demo.js"
+    ]
+  },
+  {
+    "type": "progress",
+    "phase": "report",
+    "total": 6,
+    "single": false
+  },
+  {
+    "type": "partial",
+    "reason": "Итоговый запрос (112215 символов) не помещается в доступный объём окна модели (72000 символов с запасом на ответ). Итоговый отчёт не сформирован, но ответы по пакетам сохранены ниже.",
+    "completedBatches": 6,
+    "totalBatches": 6,
+    "failedBatch": null,
+    "memos": [
+      {
+        "index": 1,
+        "total": 6,
+        "files": [
+          "src/demo.js"
+        ],
+        "textLength": 18000
+      },
+      {
+        "index": 2,
+        "total": 6,
+        "files": [
+          "src/demo.js"
+        ],
+        "textLength": 18000
+      },
+      {
+        "index": 3,
+        "total": 6,
+        "files": [
+          "src/demo.js"
+        ],
+        "textLength": 18000
+      },
+      {
+        "index": 4,
+        "total": 6,
+        "files": [
+          "src/demo.js"
+        ],
+        "textLength": 18000
+      },
+      {
+        "index": 5,
+        "total": 6,
+        "files": [
+          "src/demo.js"
+        ],
+        "textLength": 18000
+      },
+      {
+        "index": 6,
+        "total": 6,
+        "files": [
+          "src/demo.js"
+        ],
+        "textLength": 18000
+      }
+    ]
+  }
+]

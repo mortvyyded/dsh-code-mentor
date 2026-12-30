@@ -1,0 +1,330 @@
+{
+  "version": "0.2.11",
+  "description": "Искусственные записи. ID служат только для ссылок в сценариях. Не переносить в пользовательскую историю.",
+  "rows": [
+    {
+      "id": "A",
+      "ts": "2026-12-21T15:00:00Z",
+      "project": "Alpha",
+      "kind": "audit",
+      "topic": "Test A",
+      "mentor": 7.5,
+      "mentor_by": "user",
+      "learner": null,
+      "report_path": "audits/demo-A.md"
+    },
+    {
+      "id": "B",
+      "ts": "2026-12-22T15:00:00Z",
+      "project": "Sandbox",
+      "kind": "audit",
+      "topic": "Test B",
+      "mentor": 8,
+      "mentor_by": "self",
+      "learner": null,
+      "report_path": "audits/demo-B.md"
+    },
+    {
+      "id": "C",
+      "ts": "2026-12-23T15:00:00Z",
+      "project": "Beta",
+      "kind": "audit",
+      "topic": "Test C",
+      "mentor": 5,
+      "mentor_by": "user",
+      "learner": null,
+      "report_path": "audits/demo-C.md"
+    },
+    {
+      "id": "D",
+      "ts": "2026-12-24T15:00:00Z",
+      "project": "Sandbox",
+      "kind": "audit",
+      "topic": "Test D",
+      "mentor": 8,
+      "mentor_by": "self",
+      "learner": null,
+      "report_path": "audits/demo-D.md"
+    },
+    {
+      "id": "E",
+      "ts": "2026-12-25T15:00:00Z",
+      "project": "Beta",
+      "kind": "audit",
+      "topic": "Test E",
+      "mentor": null,
+      "mentor_by": null,
+      "learner": null,
+      "report_path": "audits/demo-E.md"
+    },
+    {
+      "id": "F",
+      "ts": "2026-12-26T15:00:00Z",
+      "project": "Gamma",
+      "kind": "audit",
+      "topic": "Test F",
+      "mentor": 0,
+      "mentor_by": "user",
+      "learner": null,
+      "report_path": "audits/demo-F.md"
+    },
+    {
+      "id": "G",
+      "ts": "2026-12-27T15:00:00Z",
+      "project": "Gamma",
+      "kind": "audit",
+      "topic": "Test G",
+      "mentor": 10,
+      "mentor_by": null,
+      "learner": null,
+      "report_path": "audits/demo-G.md"
+    },
+    {
+      "id": "H",
+      "ts": "2026-12-28T15:00:00Z",
+      "project": "Beta",
+      "kind": "lesson",
+      "topic": "Test H",
+      "mentor": 9,
+      "mentor_by": "self",
+      "learner": 6
+    }
+  ],
+  "clarifications": {
+    "A": {
+      "executor": "deepseek",
+      "channel": "dsh_chat",
+      "rating_source": "human"
+    },
+    "B": {
+      "executor": "codex",
+      "channel": "external"
+    },
+    "C": {
+      "executor": "deepseek",
+      "channel": "plugin",
+      "rating_source": "external_ai",
+      "reviewer": "demo-reviewer",
+      "plugin_version": "0.2.10",
+      "provider": "test-provider",
+      "model": "test-a"
+    },
+    "D": {
+      "executor": "codex",
+      "channel": "external"
+    },
+    "E": {
+      "executor": "deepseek",
+      "channel": "plugin",
+      "plugin_version": "0.2.11",
+      "provider": "test-provider",
+      "model": "test-b"
+    },
+    "F": {
+      "executor": "other",
+      "channel": "external",
+      "rating_source": "human"
+    }
+  },
+  "cases": [
+    {
+      "id": "S01",
+      "pool": "ABCD",
+      "clarified": false,
+      "filters": {},
+      "used": "AC",
+      "count": 2,
+      "avg": 6.25
+    },
+    {
+      "id": "S02",
+      "pool": "ABCD",
+      "clarified": false,
+      "filters": {
+        "executor": "deepseek"
+      },
+      "used": "",
+      "count": 0,
+      "avg": null
+    },
+    {
+      "id": "S03",
+      "pool": "ABCD",
+      "clarified": true,
+      "filters": {},
+      "used": "AC",
+      "count": 2,
+      "avg": 6.25
+    },
+    {
+      "id": "S04",
+      "pool": "ABCD",
+      "clarified": true,
+      "filters": {
+        "executor": "codex"
+      },
+      "used": "",
+      "count": 0,
+      "avg": null
+    },
+    {
+      "id": "S05",
+      "pool": "ABCD",
+      "clarified": true,
+      "filters": {
+        "source": "self"
+      },
+      "used": "BD",
+      "count": 2,
+      "avg": 8
+    },
+    {
+      "id": "S06",
+      "pool": "ABCDE",
+      "clarified": true,
+      "filters": {
+        "executor": "deepseek",
+        "channel": "plugin"
+      },
+      "used": "C",
+      "count": 1,
+      "avg": 5
+    },
+    {
+      "id": "S07",
+      "pool": "ABCDE",
+      "clarified": true,
+      "filters": {
+        "project": "Beta",
+        "source": "human"
+      },
+      "used": "",
+      "count": 0,
+      "avg": null
+    },
+    {
+      "id": "S08",
+      "pool": "ABCDEFGH",
+      "clarified": true,
+      "filters": {},
+      "used": "ACF",
+      "count": 3,
+      "avg": 4.17
+    },
+    {
+      "id": "S09",
+      "pool": "ABCDEFGH",
+      "clarified": true,
+      "filters": {
+        "source": "external_ai"
+      },
+      "used": "C",
+      "count": 1,
+      "avg": 5
+    },
+    {
+      "id": "S10",
+      "pool": "ABCDEFGH",
+      "clarified": true,
+      "filters": {
+        "source": "human"
+      },
+      "used": "AF",
+      "count": 2,
+      "avg": 3.75
+    },
+    {
+      "id": "S11",
+      "pool": "ABCDEFGH",
+      "clarified": true,
+      "filters": {
+        "project": "Gamma"
+      },
+      "used": "F",
+      "count": 1,
+      "avg": 0
+    },
+    {
+      "id": "S12",
+      "pool": "ABCD",
+      "clarified": false,
+      "filters": {
+        "source": "user_entered"
+      },
+      "used": "AC",
+      "count": 2,
+      "avg": 6.25
+    },
+    {
+      "id": "S13",
+      "pool": "ABCDE",
+      "clarified": true,
+      "filters": {
+        "model": "test-b"
+      },
+      "used": "",
+      "count": 0,
+      "avg": null
+    },
+    {
+      "id": "S14",
+      "pool": "ABCDEFGH",
+      "clarified": true,
+      "filters": {
+        "executor": "unknown"
+      },
+      "used": "",
+      "count": 0,
+      "avg": null
+    },
+    {
+      "id": "S15",
+      "pool": "AC",
+      "clarified": true,
+      "filters": {
+        "source": "self"
+      },
+      "used": "",
+      "count": 0,
+      "avg": null
+    }
+  ],
+  "mutations": [
+    {
+      "id": "T01",
+      "input": "B",
+      "action": "Уточнить автора codex, затем поставить человеческую оценку 6,5",
+      "expected": {
+        "mentor": 6.5,
+        "mentor_by": "user",
+        "rating_source": "human",
+        "self_score": 8,
+        "executor": "codex",
+        "reportCount": 1
+      }
+    },
+    {
+      "id": "T02",
+      "input": "C",
+      "action": "Уточнить источник пользовательского ввода как external_ai без изменения оценки",
+      "expected": {
+        "mentor": 5,
+        "mentor_by": "user",
+        "rating_source": "external_ai",
+        "reviewer": "demo-reviewer"
+      }
+    },
+    {
+      "id": "T03",
+      "input": "F",
+      "action": "Попробовать передать некорректное значение 12",
+      "expected": "Отказ, запись и HTML без изменений"
+    },
+    {
+      "id": "T04",
+      "input": "A",
+      "action": "Добавить второй одноимённый несвязанный отчёт без явного пути в тот же день. Отредактировать A по его идентификатору",
+      "expected": "Только A изменён. Другой документ и запись не затронуты"
+    }
+  ]
+}
