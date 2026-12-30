@@ -1,6 +1,6 @@
 {
   "name": "dsh-code-mentor",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "type": "module",
   "license": "MIT",
   "description": "Code Mentor workspace inside DeepSeek Harness: built-in AI code review, fixes and full project audit, plus the learning progress panel. English, Russian and Chinese out of the box.",

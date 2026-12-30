@@ -92,10 +92,10 @@ DSH Web 请使用 `--profile web`。包主页：[npmjs.com/package/dsh-code-ment
 
 **GitHub。** 在 DSH 中打开 **插件 → 添加插件**，粘贴仓库地址：`https://github.com/mortvyyded/dsh-code-mentor`。
 
-**发布归档。** 从 [Releases](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) 下载 `dsh-code-mentor-0.3.4.tgz`，然后安装本地文件：
+**发布归档。** 从 [Releases](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) 下载 `dsh-code-mentor-0.3.5.tgz`，然后安装本地文件：
 
 ```sh
-dsh plugin --profile desktop add ./dsh-code-mentor-0.3.4.tgz
+dsh plugin --profile desktop add ./dsh-code-mentor-0.3.5.tgz
 ```
 
 **本地克隆。** 克隆仓库后，在 DSH 中打开 **插件 → 添加插件**，粘贴克隆目录路径。

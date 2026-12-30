@@ -237,6 +237,24 @@ function isJsonContentType(value) {
   return typeof value === 'string' && value.split(';')[0].trim().toLowerCase() === 'application/json';
 }
 
+// Desktop forwards this stream through fetch. Silent model calls can outlast
+// the proxy's idle timeout. SSE comments keep the transport alive without
+// generating progress events or modifying the report.
+function startAuditHeartbeat(response, signal) {
+  const timer = setInterval(() => {
+    if (signal.aborted || response.destroyed || response.writableEnded ||
+        response.writableNeedDrain) return;
+    response.write(': keep-alive\n\n');
+  }, 15_000);
+  timer.unref?.();
+  const stop = () => clearInterval(timer);
+  signal.addEventListener('abort', stop, { once: true });
+  return () => {
+    stop();
+    signal.removeEventListener('abort', stop);
+  };
+}
+
 function writeEvent(response, payload) {
   if (response.writableEnded || response.destroyed) return;
   response.write(`data: ${JSON.stringify(payload)}\n\n`);
@@ -1686,6 +1704,7 @@ export function apply(ctx, config = {}) {
             })),
           });
         };
+        const stopHeartbeat = startAuditHeartbeat(response, connection.signal);
         try {
           writeEvent(response, {
             type: 'progress',
@@ -1882,6 +1901,7 @@ export function apply(ctx, config = {}) {
             sendPartial(message, completedMemos);
           }
         } finally {
+          stopHeartbeat();
           connection.dispose();
           if (!response.writableEnded && !response.destroyed) response.end();
         }

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.5] — 2026-12-31
+
+### Fixed
+
+- Long project audits now send an SSE comment every 15 seconds while the connection is open. This keeps the Desktop HTTP proxy active during silent model calls without adding findings, changing batch size or issuing extra model requests.
+- Heartbeats stop on disconnect and on completion. When the response stream is blocked, the timer skips the write.
+- Added regression tests for delayed multi-batch responses, disconnects, backpressure and completion.
+
 ## [0.3.4] — 2026-12-31
 
 ### Added
