@@ -53,6 +53,15 @@ dsh plugin --profile desktop add dsh-code-mentor
 
 ![检查历史与学习记录分开显示](docs/progress-zh.png)
 
+<details>
+<summary>其他语言的界面</summary>
+
+![Русский](docs/editor-ru.png)
+
+![English](docs/editor-en.png)
+
+</details>
+
 ## 项目与工作区
 
 在表单中直接选择项目文件夹即可审计项目。对于经常回顾的项目，可以创建 `~/.dsh/code-mentor/projects.md`，用表格列出绝对路径：

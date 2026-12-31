@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -94,7 +94,7 @@ function hashOf(text) {
 }
 
 async function fixture() {
-  const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-rework-stage3-'));
+  const root = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-rework-stage3-'));
   const workspace = path.join(root, 'workspace');
   const project = path.join(root, 'demo');
   await mkdir(path.join(workspace, 'progress'), { recursive: true });

@@ -389,6 +389,15 @@ try {
     });
     check('H2', 'touch paths fit and setup fills panel at ' + width, ok);
   }
+  await p.setViewportSize({ width: 390, height: 850 });
+  await tick(p);
+  const pathLabel = p.locator('.cm-audit-file-path').nth(3);
+  const size = await pathLabel.boundingBox();
+  assert.ok(size.height > 25);
+  await pathLabel.click({ position: { x: 5, y: size.height - 6 } });
+  await p.locator('.cm-audit-file-path').nth(5).click({ modifiers: ['Shift'] });
+  const selected = await p.locator('.cm-audit-file[aria-checked=true]').evaluateAll(rows => rows.map(row => row.dataset.path));
+  check('H2', 'wrapped path and shift range', JSON.stringify(selected) === JSON.stringify(paths.slice(3, 6)));
   await p.locator('.cm-audit-file').first().focus();
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('Space');

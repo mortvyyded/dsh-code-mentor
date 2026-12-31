@@ -53,6 +53,15 @@ dsh plugin --profile desktop add dsh-code-mentor
 
 ![История проверок отдельно от обучения](docs/progress-ru.png)
 
+<details>
+<summary>Интерфейс на других языках</summary>
+
+![English](docs/editor-en.png)
+
+![中文](docs/editor-zh.png)
+
+</details>
+
 ## Проекты и рабочая папка
 
 Для аудита проекта выберите папку прямо в форме. Для проектов, к которым вы возвращаетесь, создайте `~/.dsh/code-mentor/projects.md` с таблицей абсолютных путей:

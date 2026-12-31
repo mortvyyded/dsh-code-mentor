@@ -53,6 +53,15 @@ Version 0.3.6 · Synthetic data and simulated model responses. A new profile sta
 
 ![History groups file checks separately from learning](docs/progress-en.png)
 
+<details>
+<summary>Other interface languages</summary>
+
+![Русский](docs/editor-ru.png)
+
+![中文](docs/editor-zh.png)
+
+</details>
+
 ## Projects and workspace
 
 For project audits, choose a folder directly in the audit form. For projects you revisit, create `~/.dsh/code-mentor/projects.md` with a table of absolute paths:

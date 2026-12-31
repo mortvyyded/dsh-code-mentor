@@ -2255,7 +2255,8 @@ window.__ModuleLoader__.load({
       .cm-root .cm-evidence-ref code,.cm-root .cm-evidence-quote{font-size:12px;}
       @media (pointer:coarse){
         .cm-root .cm-mode-btn,.cm-root .cm-mini-btn,.cm-root .cm-btn,.cm-root .cm-icon-btn,.cm-select,.cm-root .cm-tab,.cm-root .cm-more-btn,.cm-root .cm-audit-file,.cm-root .cm-audit-group,.cm-root .cm-audit-filter,.cm-root .cm-audit-rank-btn,.cm-root .cm-audit-notes-btn{min-height:44px;}
-        .cm-root .cm-icon-btn{width:44px;height:44px;}
+        .cm-root .cm-icon-btn,.cm-root .cm-result .cm-icon-btn,.cm-root .cm-audit-history-delete{min-width:44px;min-height:44px;}
+        .cm-root .cm-audit-rate-input,.cm-root .cm-audit-rate-reviewer{min-height:44px;}
         .cm-root .cm-audit-group,.cm-root .cm-audit-filter{padding:8px 12px;}
       }
       .cm-editor-toolbar .cm-select-wrap{margin-right:4px;}
@@ -8668,8 +8669,7 @@ window.__ModuleLoader__.load({
             setTab('code');
           }, []);
 
-          const isCodeNext = next => Boolean(next) && (next.codeWork === true
-            || next.codeKind === true || isCodeWorkKind(next.kind) || isCodeWorkRecord(next)
+          const isCodeNext = next => Boolean(next) && (next.codeKind === true || isCodeWorkRecord(next)
             || next.reason === 'limitations' || next.reason === 'audit');
           const renderNext = () => {
             const next = data.next;
@@ -8772,10 +8772,8 @@ window.__ModuleLoader__.load({
           };
 
           const renderKpis = learning => {
-            const values = key => learning.map(row => row[key]).filter(Number.isFinite);
-            const average = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
-            const mentors = values('mentor');
-            const averages = { mentor: average(mentors), learner: average(values('learner')) };
+            const mentors = learning.filter(row => Number.isFinite(row.mentor));
+            const averages = data.learningAverages || {};
             const learningDue = Array.isArray(data.due)
               ? data.due.filter(item => !isCodeWorkRecord(item) && !isCodeWorkKind(item.kind))
               : null;
@@ -9103,11 +9101,8 @@ window.__ModuleLoader__.load({
             const due = studyItems(data.due);
             const weak = studyItems(data.weak);
             const studyEmpty = !due.length && !weak.length;
-            const isCheck = record => record.codeWork === true
-              || isCodeWorkKind(record.kind)
-              || isCodeWorkRecord(record);
-            const checks = (data.recent || []).filter(isCheck);
-            const learning = (data.recent || []).filter(record => !isCheck(record));
+            const checks = (data.recent || []).filter(isCodeWorkRecord);
+            const learning = (data.recent || []).filter(record => !isCodeWorkRecord(record));
             const nextIsCode = isCodeNext(data.next);
             const viewSwitch = h('div', { className: 'cm-tabs cm-view-tabs', role: 'group', 'aria-label': t('progressViewsLabel') },
               h('button', {

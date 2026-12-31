@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -209,7 +209,7 @@ test('parseProjectsMarkdown and loadProjects accept only absolute paths from the
   assert.equal(parsed[0].name, 'MailHub');
   assert.equal(parsed[0].description, 'Почта');
 
-  const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-projects-'));
+  const root = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-projects-'));
   try {
     const projectDir = path.join(root, 'demo');
     await mkdir(projectDir);
@@ -221,7 +221,7 @@ test('parseProjectsMarkdown and loadProjects accept only absolute paths from the
     assert.equal(findProject(loaded.projects, 'demo').realPath, projectDir);
     assert.equal(findProject(loaded.projects, 'unknown'), null);
 
-    const emptyRoot = await mkdtemp(path.join(tmpdir(), 'code-mentor-projects-empty-'));
+    const emptyRoot = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-projects-empty-'));
     try {
       const empty = await loadProjects(emptyRoot);
       assert.deepEqual(empty.projects, []);
@@ -234,7 +234,7 @@ test('parseProjectsMarkdown and loadProjects accept only absolute paths from the
 });
 
 test('scanProject reads only source allowlist dirs and skips artifacts, binary files and huge files', async () => {
-  const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-scan-'));
+  const root = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-scan-'));
   try {
     await mkdir(path.join(root, 'src', 'pkg'), { recursive: true });
     await mkdir(path.join(root, 'src', '__pycache__'), { recursive: true });
@@ -271,7 +271,7 @@ test('scanProject reads only source allowlist dirs and skips artifacts, binary f
 });
 
 test('scanProject includes Lua and Luau files in the source folder', async () => {
-  const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-luau-'));
+  const root = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-luau-'));
   try {
     await mkdir(path.join(root, 'src', 'Modules'), { recursive: true });
     await writeFile(path.join(root, 'src', 'init.luau'), 'local x = 1\n', 'utf8');
@@ -286,7 +286,7 @@ test('scanProject includes Lua and Luau files in the source folder', async () =>
 });
 
 test('scanProject falls back to the root when a non-standard folder is the only code folder', async () => {
-  const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-fallback-'));
+  const root = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-fallback-'));
   try {
     await mkdir(path.join(root, 'business'), { recursive: true });
     await writeFile(path.join(root, 'business', 'main.js'), 'export const x = 1;\n', 'utf8');
@@ -306,7 +306,7 @@ test('scanProject falls back to the root when a non-standard folder is the only 
 });
 
 test('audit selection finds file names that differ only by leading spaces', async () => {
-  const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-spaces-'));
+  const root = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-spaces-'));
   try {
     await mkdir(path.join(root, 'src'), { recursive: true });
     await writeFile(path.join(root, 'src', ' main.js'), 'export const spaced = 1;\n', 'utf8');

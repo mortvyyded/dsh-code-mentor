@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { MAX_AUDIT_FILES, scanProject } from '../lib/projects.js';
@@ -8,7 +8,7 @@ import { MAX_AUDIT_FILES, scanProject } from '../lib/projects.js';
 const sorted = list => [...list].sort((a, b) => a.localeCompare(b));
 
 async function withRoot(prefix, fn) {
-  const root = await mkdtemp(path.join(tmpdir(), prefix));
+  const root = await mkdtemp(path.join(await realpath(tmpdir()), prefix));
   try {
     return await fn(root);
   } finally {
@@ -171,7 +171,7 @@ test('scanProject falls back to business next to README and reports excluded dir
 
 test('scanProject does not read symbolic links to files or directories', async t => {
   await withRoot('code-mentor-scan-symlink-', async root => {
-    const outside = await mkdtemp(path.join(tmpdir(), 'code-mentor-scan-outside-'));
+    const outside = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-scan-outside-'));
     try {
       await mkdir(path.join(root, 'src'), { recursive: true });
       await writeFile(path.join(root, 'src', 'real.js'), 'export const real = 1;\n', 'utf8');

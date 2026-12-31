@@ -253,3 +253,10 @@ test('M7: zero scores are counted and filter scopes counts', () => {
   assert.equal(summary.trend[0].project, 'a');
   assert.equal(summary.trend[0].ts, '2026-12-27T10:00:00+03:00');
 });
+
+test('learning averages use decimal rounding and exclude file reviews', () => {
+  const lessons = [8, 8, 9].map(mentor => ({ kind: 'lesson', mentor }));
+  const audit = { kind: 'audit', mentor: 0 };
+  assert.deepEqual(buildSummary([audit]).learningAverages, { mentor: null, learner: null });
+  assert.equal(buildSummary([...lessons, audit]).learningAverages.mentor, 8.3);
+});
