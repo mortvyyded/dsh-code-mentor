@@ -92,10 +92,10 @@ For DSH Web use `--profile web`. Package page: [npmjs.com/package/dsh-code-mento
 
 **GitHub.** In DSH open **Plugins → Add plugin** and paste the repository URL: `https://github.com/mortvyyded/dsh-code-mentor`.
 
-**Release archive.** Download `dsh-code-mentor-0.3.5.tgz` from [Releases](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) and install the local file:
+**Release archive.** Download `dsh-code-mentor-0.3.6.tgz` from [Releases](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) and install the local file:
 
 ```sh
-dsh plugin --profile desktop add ./dsh-code-mentor-0.3.5.tgz
+dsh plugin --profile desktop add ./dsh-code-mentor-0.3.6.tgz
 ```
 
 **Local clone.** Clone the repository, then in DSH open **Plugins → Add plugin** and paste the clone folder path.

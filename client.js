@@ -22,7 +22,7 @@ window.__ModuleLoader__.load({
         refreshing: 'Обновляем…',
         startAudit: 'Проверить код',
         nextStep: 'Следующий шаг',
-        checkMe: 'Проверить понимание',
+        checkMe: 'Проверь знания',
         checkCode: 'Проверить код',
         explainAgain: 'Объяснить ещё раз',
         openCodeMentor: 'Открыть Code Mentor',
@@ -56,6 +56,15 @@ window.__ModuleLoader__.load({
         weakEmpty: 'Слабых тем нет.',
         recentTitle: 'Последние разборы',
         recentSubtitle: 'Свежие записи сверху',
+        checksTitle: 'История проверок',
+        checksSubtitle: 'Свежие проверки сверху',
+        checksEmpty: 'Проверок кода пока нет.',
+        openReport: 'Открыть отчёт',
+        progressChecks: 'Проверки',
+        progressLearning: 'Обучение',
+        progressViewsLabel: 'Разделы истории',
+        askChat: 'Спросить в чате',
+        metricsLabel: 'Сводка',
         qualityTitle: 'Качество аудитов',
         qualitySubtitle: 'Средняя оценка без самооценок исполнителей',
         qualityAllProjects: 'Все проекты',
@@ -111,8 +120,8 @@ window.__ModuleLoader__.load({
         kind_audit: 'Аудит',
         kind_improvement: 'Улучшение',
         kind_unknown: 'Разбор',
-        emptyTitle: 'Здесь появится история проверок',
-        emptyText: 'Открой workspace code-mentor и попроси проверить код, файлы или изменения. После разбора отчёт и баллы попадут в progress/scores.jsonl — панель покажет, что проверено, что исправлено и что осталось.',
+        emptyTitle: 'Здесь появится история проверок кода',
+        emptyText: 'Проверьте фрагмент или файлы на вкладке «Проверка» — результат появится здесь. Учебные баллы и повторение — в разделе «Обучение».',
         emptyProjectTitle: 'В этом проекте пока нет разборов',
         emptyProjectText: 'Выбери «Все проекты» или запусти первую проверку кода в этом проекте — тогда здесь появится история.',
         showAllProjects: 'Показать все проекты',
@@ -120,7 +129,7 @@ window.__ModuleLoader__.load({
         qAudit: 'Проверь код в текущем проекте и найди ошибки',
         qImprove: 'Проверь последние изменения в текущем проекте',
         qExplain: 'Объясни, что делает src/main.py',
-        openHint: 'Откроет Code Mentor и подставит запрос в поле ввода — отправишь сам.',
+        openHint: 'Откроет вкладку «Проверка» с редактором. Файлы для аудита выбираются там же.',
         featChart: 'Динамика баллов',
         featChartNote: 'Оценка разбора и понимание',
         featWeak: 'Слабые темы',
@@ -158,8 +167,8 @@ window.__ModuleLoader__.load({
         promptReadyExplain: 'Code Mentor: объясни, что делает src/main.py и как он связан с остальным кодом проекта. Формат: что делает → пошагово → ограничения → итог. Без вопросов-догадок.',
         projectUnknown: 'без проекта',
         tabsLabel: 'Разделы Code Mentor',
-        tabCode: 'Код',
-        tabProgress: 'Прогресс',
+        tabCode: 'Проверка',
+        tabProgress: 'История',
         editorTitle: 'Код',
         langLabel: 'Язык',
         langOther: 'Другой',
@@ -211,8 +220,8 @@ window.__ModuleLoader__.load({
         disclaimer: 'ИИ может ошибаться. Проверь правки и запусти тесты.',
         staleResult: 'Код изменился после запроса. Повтори проверку, чтобы применить правки.',
         modeLabel: 'Режим работы',
-        modeCode: 'Фрагмент кода',
-        modeProject: 'Аудит выбранных файлов',
+        modeCode: 'Проверка фрагмента',
+        modeProject: 'Проверка файлов',
         modeHintCode: 'Вставь код или открой файл для проверки.',
         modeHintProject: 'Проект останется без изменений.',
         auditTitle: 'Новый аудит',
@@ -591,7 +600,7 @@ window.__ModuleLoader__.load({
         refreshing: 'Refreshing…',
         startAudit: 'Check code',
         nextStep: 'Next step',
-        checkMe: 'Check understanding',
+        checkMe: 'Check knowledge',
         checkCode: 'Check code',
         explainAgain: 'Explain again',
         openCodeMentor: 'Open Code Mentor',
@@ -625,6 +634,15 @@ window.__ModuleLoader__.load({
         weakEmpty: 'No weak topics.',
         recentTitle: 'Recent reviews',
         recentSubtitle: 'Newest first',
+        checksTitle: 'Check history',
+        checksSubtitle: 'Newest checks first',
+        checksEmpty: 'No code checks yet.',
+        openReport: 'Open report',
+        progressChecks: 'Checks',
+        progressLearning: 'Learning',
+        progressViewsLabel: 'History sections',
+        askChat: 'Ask in chat',
+        metricsLabel: 'Summary',
         qualityTitle: 'Audit quality',
         qualitySubtitle: 'Average score without executor self-ratings',
         qualityAllProjects: 'All projects',
@@ -681,7 +699,7 @@ window.__ModuleLoader__.load({
         kind_improvement: 'Improvement',
         kind_unknown: 'Review',
         emptyTitle: 'Your code-check history will appear here',
-        emptyText: 'Open the code-mentor workspace and ask to check code, files, or changes. After the review the report and scores land in progress/scores.jsonl — this panel shows what was checked, fixed, and left.',
+        emptyText: 'Check a snippet or files on the “Check” tab — the result will appear here. Learning scores and review live under “Learning”.',
         emptyProjectTitle: 'No code checks in this project yet',
         emptyProjectText: 'Choose “All projects” or run the first code check in this project — its history will appear here.',
         showAllProjects: 'Show all projects',
@@ -689,7 +707,7 @@ window.__ModuleLoader__.load({
         qAudit: 'Check the current project and find errors',
         qImprove: 'Check the latest changes in the current project',
         qExplain: 'Explain what src/main.py does',
-        openHint: 'Opens Code Mentor and puts the request in the input box — you send it yourself.',
+        openHint: 'Opens the “Check” tab with the editor. Audit files are selected there too.',
         featChart: 'Score history',
         featChartNote: 'Review score and understanding',
         featWeak: 'Weak topics',
@@ -727,8 +745,8 @@ window.__ModuleLoader__.load({
         promptReadyExplain: 'Code Mentor: explain what src/main.py does and how it connects to the rest of the project. Format: what it does → step by step → limitations → summary. No guess questions.',
         projectUnknown: 'no project',
         tabsLabel: 'Code Mentor sections',
-        tabCode: 'Code',
-        tabProgress: 'Progress',
+        tabCode: 'Check',
+        tabProgress: 'History',
         editorTitle: 'Code',
         langLabel: 'Language',
         langOther: 'Other',
@@ -780,8 +798,8 @@ window.__ModuleLoader__.load({
         disclaimer: 'AI can make mistakes. Review edits and run tests.',
         staleResult: 'The code changed after the request. Run the check again before applying edits.',
         modeLabel: 'Work mode',
-        modeCode: 'Code snippet',
-        modeProject: 'Review selected files',
+        modeCode: 'Check snippet',
+        modeProject: 'Check files',
         modeHintCode: 'Paste code or open a file to review.',
         modeHintProject: 'Your project stays unchanged.',
         auditTitle: 'New audit',
@@ -1160,7 +1178,7 @@ window.__ModuleLoader__.load({
         refreshing: '正在刷新…',
         startAudit: '检查代码',
         nextStep: '下一步',
-        checkMe: '检查理解',
+        checkMe: '检查知识',
         checkCode: '检查代码',
         explainAgain: '再讲解一次',
         openCodeMentor: '打开 Code Mentor',
@@ -1194,6 +1212,15 @@ window.__ModuleLoader__.load({
         weakEmpty: '没有薄弱主题。',
         recentTitle: '最近检查',
         recentSubtitle: '最新的在前',
+        checksTitle: '检查历史',
+        checksSubtitle: '最新的检查在前',
+        checksEmpty: '还没有代码检查。',
+        openReport: '打开报告',
+        progressChecks: '检查',
+        progressLearning: '学习',
+        progressViewsLabel: '历史分区',
+        askChat: '在聊天中提问',
+        metricsLabel: '摘要',
         qualityTitle: '审计质量',
         qualitySubtitle: '不含执行者自评的平均评分',
         qualityAllProjects: '所有项目',
@@ -1250,7 +1277,7 @@ window.__ModuleLoader__.load({
         kind_improvement: '改进',
         kind_unknown: '审查',
         emptyTitle: '你的代码检查历史将显示在这里',
-        emptyText: '打开 code-mentor 工作区，并要求检查代码、文件或改动。检查完成后，报告和评分会写入 progress/scores.jsonl —— 此面板会显示检查了什么、修复了什么以及还剩什么。',
+        emptyText: '在“检查”标签中检查代码片段或文件——结果会显示在这里。学习评分和复习位于“学习”中。',
         emptyProjectTitle: '此项目暂无代码检查记录',
         emptyProjectText: '选择“所有项目”，或在此项目中运行第一次代码检查——其历史将显示在这里。',
         showAllProjects: '显示所有项目',
@@ -1258,7 +1285,7 @@ window.__ModuleLoader__.load({
         qAudit: '检查当前项目并找出错误',
         qImprove: '检查当前项目的最新改动',
         qExplain: '讲解 src/main.py 的作用',
-        openHint: '打开 Code Mentor 并将请求填入输入框——由你自行发送。',
+        openHint: '打开带编辑器的“检查”标签。审核文件也在那里选择。',
         featChart: '评分历史',
         featChartNote: '检查评分与理解度',
         featWeak: '薄弱主题',
@@ -1296,8 +1323,8 @@ window.__ModuleLoader__.load({
         promptReadyExplain: 'Code Mentor：讲解 src/main.py 的作用以及它与项目其他部分的联系。格式：作用 → 分步说明 → 限制 → 总结。不要提出猜测性问题。',
         projectUnknown: '无项目',
         tabsLabel: 'Code Mentor 分区',
-        tabCode: '代码',
-        tabProgress: '进度',
+        tabCode: '检查',
+        tabProgress: '历史',
         editorTitle: '代码',
         langLabel: '语言',
         langOther: '其他',
@@ -1349,8 +1376,8 @@ window.__ModuleLoader__.load({
         disclaimer: 'AI 可能会出错。请检查改动并运行测试。',
         staleResult: '请求后代码已发生变化。应用改动前请重新运行检查。',
         modeLabel: '工作模式',
-        modeCode: '代码片段',
-        modeProject: '检查所选文件',
+        modeCode: '检查片段',
+        modeProject: '检查文件',
         modeHintCode: '粘贴代码或打开文件进行检查。',
         modeHintProject: '你的项目保持不变。',
         auditTitle: '新建审计',
@@ -1725,7 +1752,7 @@ window.__ModuleLoader__.load({
     const CSS = `
       .cm-root{--cm-text-success:color-mix(in srgb,var(--dsw-alias-state-success-primary) 50%,var(--dsw-alias-label-primary));--cm-text-warn:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 50%,var(--dsw-alias-label-primary));--cm-text-error:color-mix(in srgb,var(--dsw-alias-state-error-primary) 35%,var(--dsw-alias-label-primary));height:100%;min-height:100%;overflow-y:auto;overflow-x:hidden;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased;}
       .cm-root *{box-sizing:border-box;}
-      .cm-shell{max-width:1180px;margin:0 auto;padding:22px 28px 44px;background-image:radial-gradient(820px 240px at 12% -50px,color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent),transparent 72%);}
+      .cm-shell{max-width:1180px;margin:0 auto;padding:22px 28px 44px;}
       .cm-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px;}
       .cm-brand{display:flex;align-items:center;gap:12px;min-width:0;}
       .cm-logo{width:40px;height:40px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);}
@@ -1735,7 +1762,7 @@ window.__ModuleLoader__.load({
       .cm-select-wrap{display:inline-flex;}
       .cm-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
       .cm-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 14px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;font-weight:550;line-height:1.2;cursor:pointer;white-space:nowrap;transition:background .15s ease,border-color .15s ease,filter .15s ease,opacity .15s ease;}
-      @media (hover:hover) and (pointer:fine){.cm-btn:hover{filter:brightness(1.05);}}
+      @media (hover:hover) and (pointer:fine){.cm-btn:hover{filter:brightness(1.08);} .cm-btn-primary:hover{filter:brightness(1.14);}}
       .cm-btn:disabled{opacity:.55;cursor:default;filter:none;}
       .cm-btn-primary{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);}
       .cm-btn-ghost{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l1);}
@@ -1748,7 +1775,7 @@ window.__ModuleLoader__.load({
       .cm-select:disabled{opacity:.6;cursor:default;}
       .cm-root :focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
       .cm-card{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:14px;padding:18px 20px;}
-      .cm-next{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-bottom:14px;padding:20px 22px;background-image:linear-gradient(110deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 11%,transparent),transparent 48%);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 26%,var(--dsw-alias-border-l1));}
+      .cm-next{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-bottom:14px;padding:20px 22px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-layer-1));border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 26%,var(--dsw-alias-border-l1));}
       .cm-next-main{min-width:0;}
       .cm-eyebrow{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:650;color:var(--dsw-alias-brand-primary);}
       .cm-next-title{margin:6px 0 0;font-size:20px;line-height:1.25;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere;}
@@ -1758,16 +1785,16 @@ window.__ModuleLoader__.load({
       .cm-chips-left{margin-top:6px;}
       .cm-chip{display:inline-flex;align-items:center;max-width:100%;padding:2px 8px;border-radius:6px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .cm-chip-warn{color:var(--cm-text-warn);white-space:normal;overflow-wrap:anywhere;}
-      .cm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px;}
-      .cm-kpi{padding:14px 18px 15px;border-radius:13px;min-width:0;border-top:2px solid var(--dsw-alias-border-l1);background-image:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,transparent),transparent 62%);}
-      .cm-kpi-sessions{border-top-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));}
-      .cm-kpi-mentor{border-top-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 75%,var(--dsw-alias-border-l1));}
-      .cm-kpi-learner{border-top-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 75%,var(--dsw-alias-border-l1));background-image:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent),transparent 62%);}
-      .cm-kpi-due{border-top-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 75%,var(--dsw-alias-border-l1));background-image:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-state-warn-primary) 8%,transparent),transparent 62%);}
-      .cm-kpi-label{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-      .cm-kpi-value{margin-top:6px;font-size:27px;line-height:1.1;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}
-      .cm-kpi-unit{font-size:11px;font-weight:500;color:var(--dsw-alias-label-secondary);margin-left:5px;letter-spacing:0;}
-      .cm-kpi-note{margin-top:6px;font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .cm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:14px 6px;margin-bottom:14px;border-radius:12px;}
+      .cm-metric{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 16px;border-left:1px solid var(--dsw-alias-border-l1);}
+      .cm-metric:first-child{border-left:0;}
+      .cm-metric-label{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .cm-metric-value{margin-top:2px;font-size:20px;line-height:1.15;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+      .cm-metric-unit{font-size:11px;font-weight:500;color:var(--dsw-alias-label-secondary);margin-left:4px;letter-spacing:0;}
+      .cm-metric-note{font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .cm-view-tabs{margin-bottom:14px;}
+      .cm-check-row{align-items:start;}
+      .cm-check-actions{margin-top:8px;}
       .cm-tone-mentor{color:var(--dsw-alias-brand-primary);}
       .cm-tone-learner{color:var(--cm-text-success);}
       .cm-tone-due{color:var(--cm-text-warn);}
@@ -1856,45 +1883,29 @@ window.__ModuleLoader__.load({
       .cm-empty-title{margin:14px 0 0;font-size:18px;font-weight:650;letter-spacing:-.01em;}
       .cm-empty-text{margin:8px 0 0;max-width:560px;font-size:12.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);}
       .cm-empty-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px;}
-      .cm-ready{width:100%;max-width:760px;margin-top:22px;text-align:left;}
-      .cm-ready-title{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);font-weight:650;margin-bottom:8px;}
-      .cm-qbtn{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:8px 12px;margin-top:6px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;text-align:left;cursor:pointer;}
-      @media (hover:hover) and (pointer:fine){.cm-qbtn:hover{border-color:var(--dsw-alias-border-l2);filter:brightness(1.03);}}
-      .cm-qbtn:disabled{opacity:.55;cursor:default;filter:none;}
-      .cm-qbtn>svg:first-child{color:var(--dsw-alias-label-secondary);flex:none;}
-      .cm-qbtn-text{flex:1;min-width:0;overflow-wrap:anywhere;}
-      .cm-qbtn>svg:last-child{color:var(--dsw-alias-brand-primary);flex:none;}
       .cm-empty-hint{margin:14px 0 0;font-size:11px;color:var(--dsw-alias-label-secondary);}
-      .cm-feats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;}
-      .cm-feat{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;}
-      .cm-feat-icon{flex:none;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);}
-      .cm-feat:nth-child(1) .cm-feat-icon{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-brand-primary);}
-      .cm-feat:nth-child(2) .cm-feat-icon{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 16%,var(--dsw-alias-bg-layer-2));color:var(--cm-text-success);}
-      .cm-feat:nth-child(3) .cm-feat-icon{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 16%,var(--dsw-alias-bg-layer-2));color:var(--cm-text-warn);}
-      .cm-feat:nth-child(4) .cm-feat-icon{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-brand-primary);}
-      .cm-feat-title{font-size:12px;font-weight:600;line-height:1.3;}
-      .cm-feat-note{margin-top:2px;font-size:10.5px;color:var(--dsw-alias-label-secondary);line-height:1.3;}
       @media (max-width:1100px){
         .cm-grid{grid-template-columns:1fr;}
-        .cm-feats{grid-template-columns:repeat(2,minmax(0,1fr));}
       }
       @media (max-width:780px){
         .cm-shell{padding:16px 14px 32px;}
-        .cm-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+        .cm-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px;}
+        .cm-metric:nth-child(3){border-left:0;padding-left:0;}
+        .cm-metric{padding:0 12px;}
         .cm-next{flex-direction:column;align-items:stretch;}
         .cm-next-actions{flex-direction:row;flex-wrap:wrap;}
         .cm-recent-row{grid-template-columns:minmax(0,1fr) auto;}
         .cm-kind{grid-column:1 / -1;}
         .cm-scores{gap:10px;}
-        .cm-feats{grid-template-columns:1fr;}
       }
       @media (max-width:520px){
-        .cm-kpis{grid-template-columns:1fr;}
+        .cm-metrics{grid-template-columns:1fr;row-gap:12px;}
+        .cm-metric{border-left:0;padding:0 12px;}
         .cm-recent-row{grid-template-columns:1fr;}
         .cm-scores{justify-content:flex-start;text-align:left;}
         .cm-score{align-items:flex-start;}
       }
-      .cm-tabs{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);}
+      .cm-tabs{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);}
       .cm-tab{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:600;line-height:1.2;padding:8px 13px;border-radius:8px;cursor:pointer;white-space:nowrap;}
       @media (hover:hover) and (pointer:fine){.cm-tab:hover{color:var(--dsw-alias-brand-primary);}}
       .cm-tab.is-active{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary) 42%,var(--dsw-alias-border-l1));}
@@ -1982,9 +1993,8 @@ window.__ModuleLoader__.load({
       .cm-audit-field{display:flex;flex-direction:column;gap:5px;min-width:0;flex:0 0 auto;}
       .cm-audit-top .cm-audit-field{flex:1 1 220px;}
       .cm-audit-label{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary);}
-      .cm-audit-label::before{content:"";width:5px;height:5px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 80%,transparent);}
       .cm-audit-sub{font-size:11px;color:var(--dsw-alias-label-secondary);line-height:1.45;margin:0;}
-      .cm-audit-files{border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,var(--dsw-alias-border-l1));border-top:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));border-radius:11px;background:var(--dsw-alias-bg-layer-2);background-image:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 5%,transparent),transparent 170px);padding:10px 11px;min-width:0;}
+      .cm-audit-files{border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,var(--dsw-alias-border-l1));border-top:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));border-radius:12px;background:var(--dsw-alias-bg-layer-2);padding:10px 11px;min-width:0;}
       .cm-audit-files-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
       .cm-audit-files-actions{display:flex;gap:6px;flex-wrap:wrap;}
       .cm-audit-groups{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
@@ -2207,11 +2217,11 @@ window.__ModuleLoader__.load({
       .cm-root .cm-audit-file-path{font-size:12px;}
       .cm-root a{color:var(--dsw-alias-brand-primary);text-decoration:underline;}
       .cm-root input[type="checkbox"],.cm-root input[type="radio"]{width:24px;height:24px;min-width:24px;min-height:24px;accent-color:var(--dsw-alias-brand-primary);}
-      .cm-root .cm-eyebrow,.cm-root .cm-chip,.cm-root .cm-kpi-label,.cm-root .cm-kpi-unit,.cm-root .cm-kpi-note,
+      .cm-root .cm-eyebrow,.cm-root .cm-chip,.cm-root .cm-metric-label,.cm-root .cm-metric-unit,.cm-root .cm-metric-note,
       .cm-root .cm-sub,.cm-root .cm-legend,.cm-root .cm-chart-hover,.cm-root .cm-count,.cm-root .cm-due-date small,
       .cm-root .cm-row-meta,.cm-root .cm-weak-score,.cm-root .cm-weak-meta,.cm-root .cm-more,.cm-root .cm-kind,
-      .cm-root .cm-recent-meta,.cm-root .cm-banner-text,.cm-root .cm-copy-box,.cm-root .cm-ready-title,
-      .cm-root .cm-empty-hint,.cm-root .cm-feat-note,.cm-root .cm-editor-toolbar .cm-btn,
+      .cm-root .cm-recent-meta,.cm-root .cm-banner-text,.cm-root .cm-copy-box,
+      .cm-root .cm-empty-hint,.cm-root .cm-editor-toolbar .cm-btn,
       .cm-root .cm-editor-toolbar .cm-select,.cm-root .cm-action-note,.cm-root .cm-change-count,
       .cm-root .cm-mini-btn,.cm-root .cm-hunk-head,.cm-root .cm-hunk-btn,.cm-root .cm-details summary,
       .cm-root .cm-result-actions .cm-btn,.cm-root .cm-note,.cm-root .cm-toast,.cm-root .cm-mode-hint,
@@ -2231,6 +2241,11 @@ window.__ModuleLoader__.load({
       .cm-root .cm-score-label,.cm-root .cm-score-max,.cm-root .cm-score-note,
       .cm-root .cm-audit-doc-files,.cm-root .cm-evidence-id,
       .cm-root .cm-evidence-ref code,.cm-root .cm-evidence-quote{font-size:12px;}
+      @media (pointer:coarse){
+        .cm-root .cm-btn,.cm-root .cm-icon-btn,.cm-select,.cm-root .cm-tab,.cm-root .cm-more-btn,.cm-root .cm-audit-file,.cm-root .cm-audit-group,.cm-root .cm-audit-filter,.cm-root .cm-audit-rank-btn,.cm-root .cm-audit-notes-btn{min-height:44px;}
+        .cm-root .cm-icon-btn{width:44px;height:44px;}
+        .cm-root .cm-audit-group,.cm-root .cm-audit-filter{padding:8px 12px;}
+      }
       .cm-editor-toolbar .cm-select-wrap{margin-right:4px;}
       .cm-audit-history-head{align-items:center;flex-wrap:wrap;}
       .cm-audit-history-head>div{flex:1 1 200px;min-width:0;overflow-wrap:anywhere;}
@@ -4244,7 +4259,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots'],
+      inject: ['slots', 'locale'],
       apply(ctx) {
         const locale = ctx.get('locale');
         let bound = null;
@@ -4254,8 +4269,26 @@ window.__ModuleLoader__.load({
           bound = locale.bind(NS);
         }
 
+        function browserLocaleTag() {
+          try {
+            const nav = typeof navigator === 'undefined' ? null : navigator;
+            const list = nav
+              ? (Array.isArray(nav.languages) && nav.languages.length ? nav.languages : [nav.language])
+              : [];
+            for (const item of list || []) {
+              const tag = String(item || '').toLowerCase();
+              if (tag.startsWith('ru')) return 'ru';
+              if (tag.startsWith('zh')) return 'zh';
+              if (tag.startsWith('en')) return 'en';
+            }
+          } catch {
+            // fall through to the default locale
+          }
+          return 'en';
+        }
+
         function currentLocaleTag() {
-          if (!locale) return 'en';
+          if (!locale) return browserLocaleTag();
           try {
             const snapshot = typeof locale.getSnapshot === 'function' ? locale.getSnapshot() : locale.getLocale();
             const active = snapshot && typeof snapshot === 'object' ? snapshot.active : snapshot;
@@ -4264,7 +4297,7 @@ window.__ModuleLoader__.load({
             if (tag.startsWith('zh')) return 'zh';
             return 'en';
           } catch {
-            return 'en';
+            return browserLocaleTag();
           }
         }
 
@@ -7583,7 +7616,8 @@ window.__ModuleLoader__.load({
                                         h('span', null, t('auditColSize'))
                                       ),
                                       h('div', { className: 'cm-audit-file-list' },
-                                        visibleFiles.map((file) => {
+                                        visibleFiles.map((file, fileIndex) => {
+                                          const focusInList = visibleFiles.some(item => item.path === focusedPath);
                                           const fileSelected = Boolean(selected[file.path]);
                                           const fileStatus = coverageUnavailable ? 'unknown' : auditStatusOf(file);
                                           const statusLabel = t(fileStatus === 'unknown'
@@ -7602,12 +7636,33 @@ window.__ModuleLoader__.load({
                                           return h('div', {
                                             key: file.path,
                                             role: 'checkbox',
-                                            tabIndex: running ? -1 : 0,
+                                            tabIndex: running ? -1 : ((focusInList ? focusedPath === file.path : fileIndex === 0) ? 0 : -1),
+                                            'data-path': file.path,
                                             'aria-checked': fileSelected,
                                             'aria-label': fill(t('auditSelectFile'), { path: file.path }),
                                             className: cx('cm-audit-file', fileSelected && 'is-selected', running && 'cm-audit-file-disabled'),
                                             onClick: event => handleFileClick(event, file),
+                                            onFocus: () => setFocusedPath(file.path),
                                             onKeyDown: (event) => {
+                                              if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                                                event.preventDefault();
+                                                const list = event.currentTarget.parentElement;
+                                                if (!list) return;
+                                                const rows = Array.from(list.querySelectorAll('.cm-audit-file'));
+                                                const index = rows.indexOf(event.currentTarget);
+                                                const nextIndex = event.key === 'Home'
+                                                  ? 0
+                                                  : event.key === 'End'
+                                                    ? rows.length - 1
+                                                    : Math.max(0, Math.min(rows.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+                                                const nextRow = rows[nextIndex];
+                                                if (nextRow) {
+                                                  const nextPath = nextRow.getAttribute('data-path') || '';
+                                                  setFocusedPath(nextPath);
+                                                  nextRow.focus();
+                                                }
+                                                return;
+                                              }
                                               if (event.key !== ' ' && event.key !== 'Enter') return;
                                               event.preventDefault();
                                               if (running) return;
@@ -8314,6 +8369,7 @@ window.__ModuleLoader__.load({
           const [weakExpanded, setWeakExpanded] = useState(false);
           const [quality, setQuality] = useState({ project: '', executor: '', channel: '', model: '', source: '' });
           const [qualityOpen, setQualityOpen] = useState(false);
+          const [progressView, setProgressView] = useState('checks');
           const [action, setAction] = useState(null);
           const [busy, setBusy] = useState(false);
           const [workBusy, setWorkBusy] = useState(false);
@@ -8499,12 +8555,19 @@ window.__ModuleLoader__.load({
                     'aria-label': t('refresh'),
                     title: t('refresh'),
                   }, h(Icon, { name: 'refresh', size: 16, className: refreshing ? 'cm-spin' : undefined })),
-                  h('button', {
-                    type: 'button',
-                    className: 'cm-btn cm-btn-primary',
-                    onClick: () => runAction('prompt', t('promptStart')),
-                    disabled: !canAct,
-                  }, h(Icon, { name: 'review', size: 14 }), h('span', null, t('startAudit')))
+                  data && data.hasData ? h(React.Fragment, null,
+                    h('button', {
+                      type: 'button',
+                      className: 'cm-btn cm-btn-primary',
+                      onClick: () => setTab('code'),
+                    }, h(Icon, { name: 'review', size: 14 }), h('span', null, t('startAudit'))),
+                    h('button', {
+                      type: 'button',
+                      className: 'cm-btn cm-btn-ghost',
+                      onClick: () => runAction('prompt', t('promptStart')),
+                      disabled: !canAct,
+                    }, h(Icon, { name: 'chat', size: 14 }), h('span', null, t('askChat')))
+                  ) : null
                 ) : null
               )
             );
@@ -8712,24 +8775,24 @@ window.__ModuleLoader__.load({
             const dueNote = dueCount > 0
               ? (overdueCount > 0 ? `${t('kpiDueOverdue')}: ${overdueCount}` : t('today'))
               : t('kpiDueNone');
-            const card = (key, label, value, unit, note, tone) => h('section', { key, className: cx('cm-card', 'cm-kpi', `cm-kpi-${key}`) },
-              h('div', { className: 'cm-kpi-label' }, label),
-              h('div', { className: cx('cm-kpi-value', tone ? `cm-tone-${tone}` : '') },
+            const metric = (key, label, value, unit, note, tone) => h('div', { key, className: 'cm-metric' },
+              h('span', { className: 'cm-metric-label' }, label),
+              h('span', { className: cx('cm-metric-value', tone ? `cm-tone-${tone}` : '') },
                 value,
-                unit ? h('span', { className: 'cm-kpi-unit' }, unit) : null
+                unit ? h('span', { className: 'cm-metric-unit' }, unit) : null
               ),
-              h('div', { className: 'cm-kpi-note' }, note)
+              h('span', { className: 'cm-metric-note' }, note)
             );
-            return h('div', { className: 'cm-kpis' },
-              card('sessions', t('kpiSessions'), String(data.sessions), '', t('kpiSessionsNote'), ''),
-              card('mentor', t('kpiMentor'), formatAvg(averages.mentor), averages.mentor == null ? '' : '/10',
+            return h('section', { className: 'cm-card cm-metrics', 'aria-label': t('metricsLabel') },
+              metric('sessions', t('kpiSessions'), String(data.sessions), '', t('kpiSessionsNote'), ''),
+              metric('mentor', t('kpiMentor'), formatAvg(averages.mentor), averages.mentor == null ? '' : '/10',
                 fill(t('kpiMentorScored'), {
                   scored: formatInt(data.counts && data.counts.mentor),
                   total: formatInt(data.counts && data.counts.sessions),
                 }), 'mentor'),
-              card('learner', t('kpiLearner'), formatAvg(averages.learner), averages.learner == null ? '' : '/10',
+              metric('learner', t('kpiLearner'), formatAvg(averages.learner), averages.learner == null ? '' : '/10',
                 t('kpiLearnerNote'), 'learner'),
-              card('due', t('kpiDue'), String(dueCount), '', dueNote, dueCount > 0 ? 'due' : '')
+              metric('due', t('kpiDue'), String(dueCount), '', dueNote, dueCount > 0 ? 'due' : '')
             );
           };
 
@@ -8828,8 +8891,8 @@ window.__ModuleLoader__.load({
             );
           };
 
-          const renderRecent = () => {
-            const items = data.recent || [];
+          const renderRecent = (items) => {
+            items = Array.isArray(items) ? items : [];
             const visible = expanded ? items : items.slice(0, RECENT_PAGE);
             const scoreBlock = (label, value, note, tone) => h('div', { className: 'cm-score' },
               h('span', { className: 'cm-score-label' }, label),
@@ -8889,6 +8952,87 @@ window.__ModuleLoader__.load({
             );
           };
 
+          const renderChecks = (items) => {
+            const list = Array.isArray(items) ? items : [];
+            const visible = expanded ? list : list.slice(0, RECENT_PAGE);
+            const mentorScore = (record) => {
+              const recordSource = record.ratingSource
+                || (record.mentorBy === 'self' ? 'self' : record.mentorBy === 'user' ? 'user_entered' : '');
+              const mentorNote = recordSource ? (ratingSourceText(recordSource) || null) : null;
+              const hasScore = record.mentor !== null && record.mentor !== undefined;
+              return h('div', { className: 'cm-score' },
+                h('span', { className: 'cm-score-label' }, t('mentor')),
+                h('span', { className: cx('cm-score-value', 'cm-tone-mentor') },
+                  hasScore ? formatScore(record.mentor) : t('noScoreShort'),
+                  hasScore ? h('span', { className: 'cm-score-max' }, '/10') : null
+                ),
+                mentorNote ? h('span', { className: 'cm-score-note' }, mentorNote) : null
+              );
+            };
+            return h('section', { className: 'cm-card cm-recent cm-checks' },
+              h('div', { className: 'cm-card-head' },
+                h('div', null,
+                  h('h2', { className: 'cm-h2' }, t('checksTitle')),
+                  h('p', { className: 'cm-sub' }, t('checksSubtitle'))
+                ),
+                list.length > 0 ? h('span', { className: 'cm-count' }, String(list.length)) : null
+              ),
+              list.length === 0
+                ? h('p', { className: 'cm-empty-line' }, t('checksEmpty'))
+                : h('div', { className: 'cm-list' },
+                    visible.map((record, recordIndex) => {
+                      const hasReport = Boolean(record.reportPath)
+                        && (!record.reportLinkStatus || record.reportLinkStatus === 'linked');
+                      return h('article', {
+                        key: `${record.ts}|${record.project}|${record.topic}|${recordIndex}`,
+                        className: 'cm-recent-row cm-check-row',
+                      },
+                        h('span', { className: `cm-kind cm-kind-${kindClass(record.kind)}` }, kindText(record.kind) || '—'),
+                        h('div', { className: 'cm-recent-main' },
+                          h('div', { className: 'cm-recent-topic' }, record.topic),
+                          h('div', { className: 'cm-recent-meta' }, `${projectName(record.project, t)} · ${formatDate(record.ts)}`),
+                          record.unclear && record.unclear.length > 0
+                            ? h('div', { className: 'cm-chips cm-chips-left' },
+                                record.unclear.slice(0, 3).map((item, index) =>
+                                  h('span', { className: 'cm-chip cm-chip-warn', key: index }, `${t('auditUnclearCodePrefix')} ${item}`)
+                                ),
+                                record.unclear.length > 3
+                                  ? h('span', { className: 'cm-chip', key: 'more' }, `+${record.unclear.length - 3}`)
+                                  : null
+                              )
+                            : null,
+                          hasReport
+                            ? h('div', { className: 'cm-check-actions' },
+                                h('button', {
+                                  type: 'button',
+                                  className: 'cm-mini-btn',
+                                  onClick: () => openAuditFromProgress({
+                                    project: record.project,
+                                    reportPath: record.reportPath,
+                                    reportVersion: typeof record.reportVersion === 'string' ? record.reportVersion : '',
+                                    reportLinkStatus: record.reportLinkStatus || 'linked',
+                                    reportLinkReason: record.reportLinkReason || '',
+                                    topic: record.topic,
+                                    date: record.ts,
+                                  }),
+                                }, h(Icon, { name: 'file', size: 12 }), h('span', null, t('openReport')))
+                              )
+                            : null
+                        ),
+                        h('div', { className: 'cm-scores' }, mentorScore(record))
+                      );
+                    })
+                  ),
+              list.length > RECENT_PAGE
+                ? h('button', {
+                    type: 'button',
+                    className: 'cm-more-btn',
+                    onClick: () => setExpanded(value => !value),
+                  }, expanded ? t('collapse') : fill(t('showAllCount'), { count: list.length }))
+                : null
+            );
+          };
+
           const renderEmpty = () => {
             if (project !== '') {
               return h('section', { className: 'cm-card cm-empty' },
@@ -8915,8 +9059,7 @@ window.__ModuleLoader__.load({
                 )
               );
             }
-            return h(React.Fragment, null,
-            h('section', { className: 'cm-card cm-empty' },
+            return h('section', { className: 'cm-card cm-empty' },
               h('span', { className: 'cm-empty-icon' }, h(SidebarIcon, { size: 26 })),
               h('h2', { className: 'cm-empty-title' }, t('emptyTitle')),
               h('p', { className: 'cm-empty-text' }, t('emptyText')),
@@ -8924,51 +9067,17 @@ window.__ModuleLoader__.load({
                 h('button', {
                   type: 'button',
                   className: 'cm-btn cm-btn-primary',
-                  onClick: () => runAction('open'),
-                  disabled: !canAct,
-                }, h(Icon, { name: 'play', size: 14 }), h('span', null, t('openCodeMentor'))),
+                  onClick: () => setTab('code'),
+                }, h(Icon, { name: 'review', size: 14 }), h('span', null, t('startAudit'))),
                 h('button', {
                   type: 'button',
                   className: 'cm-btn cm-btn-ghost',
-                  onClick: onRefresh,
-                  disabled: refreshing || anyBusy,
-                }, h(Icon, { name: 'refresh', size: 14, className: refreshing ? 'cm-spin' : undefined }), h('span', null, t('refresh')))
-              ),
-              h('div', { className: 'cm-ready' },
-                h('div', { className: 'cm-ready-title' }, t('readyTitle')),
-                [
-                  ['qAudit', 'promptReadyAudit', 'review'],
-                  ['qImprove', 'promptReadyImprove', 'spark'],
-                  ['qExplain', 'promptReadyExplain', 'chat'],
-                ].map(([questionKey, promptKey, iconName]) => h('button', {
-                  key: questionKey,
-                  type: 'button',
-                  className: 'cm-qbtn',
-                  onClick: () => runAction('prompt', t(promptKey)),
+                  onClick: () => runAction('prompt', t('promptStart')),
                   disabled: !canAct,
-                },
-                  h(Icon, { name: iconName, size: 15 }),
-                  h('span', { className: 'cm-qbtn-text' }, t(questionKey)),
-                  h(Icon, { name: 'arrow', size: 14 })
-                ))
+                }, h(Icon, { name: 'chat', size: 14 }), h('span', null, t('askChat')))
               ),
               h('p', { className: 'cm-empty-hint' }, t('openHint'))
-            ),
-            h('div', { className: 'cm-feats' },
-              [
-                ['chart', 'featChart', 'featChartNote'],
-                ['target', 'featWeak', 'featWeakNote'],
-                ['clock', 'featDue', 'featDueNote'],
-                ['book', 'featHistory', 'featHistoryNote'],
-              ].map(([iconName, titleKey, noteKey]) => h('div', { key: titleKey, className: 'cm-card cm-feat' },
-                h('span', { className: 'cm-feat-icon' }, h(Icon, { name: iconName, size: 16 })),
-                h('div', null,
-                  h('div', { className: 'cm-feat-title' }, t(titleKey)),
-                  h('div', { className: 'cm-feat-note' }, t(noteKey))
-                )
-              ))
-            )
-          );
+            );
           };
 
           const renderProgress = () => {
@@ -9006,13 +9115,43 @@ window.__ModuleLoader__.load({
             const due = studyItems(data.due);
             const weak = studyItems(data.weak);
             const studyEmpty = !due.length && !weak.length;
-            return h(React.Fragment, null,
-              staleError,
-              renderNext(),
+            const isCheck = record => record.codeWork === true
+              || isCodeWorkKind(record.kind)
+              || isCodeWorkRecord(record);
+            const checks = (data.recent || []).filter(isCheck);
+            const learning = (data.recent || []).filter(record => !isCheck(record));
+            const next = data.next;
+            const nextIsCode = Boolean(next) && (
+              next.codeWork === true
+              || next.codeKind === true
+              || isCodeWorkKind(next.kind)
+              || isCodeWorkRecord(next)
+              || next.reason === 'limitations'
+              || next.reason === 'audit'
+            );
+            const viewSwitch = h('div', { className: 'cm-tabs cm-view-tabs', role: 'group', 'aria-label': t('progressViewsLabel') },
+              h('button', {
+                type: 'button',
+                className: cx('cm-tab', progressView === 'checks' && 'is-active'),
+                'aria-pressed': progressView === 'checks',
+                onClick: () => setProgressView('checks'),
+              }, t('progressChecks')),
+              h('button', {
+                type: 'button',
+                className: cx('cm-tab', progressView === 'learning' && 'is-active'),
+                'aria-pressed': progressView === 'learning',
+                onClick: () => setProgressView('learning'),
+              }, t('progressLearning'))
+            );
+            const checksView = h(React.Fragment, null,
+              renderChecks(checks),
+              renderQuality()
+            );
+            const learningView = h(React.Fragment, null,
+              nextIsCode ? null : renderNext(),
               renderKpis(),
               data.recovery && h('p', { className: 'cm-audit-warning', role: 'alert' },
                 t(recoveryMessage(data.recovery))),
-              renderQuality(),
               h('div', { className: cx('cm-grid', studyEmpty && 'cm-grid-compact') },
                 h('div', { className: 'cm-col' },
                   h(Chart, {
@@ -9023,7 +9162,7 @@ window.__ModuleLoader__.load({
                     formatScore,
                     projectLabel: value => projectName(value, t),
                   }),
-                  renderRecent()
+                  renderRecent(learning)
                   ),
                   studyEmpty
                     ? h('details', { className: 'cm-card cm-study-empty' },
@@ -9033,6 +9172,11 @@ window.__ModuleLoader__.load({
                         renderDue(due),
                         weak.length ? renderWeak(weak) : null)
               )
+            );
+            return h(React.Fragment, null,
+              staleError,
+              viewSwitch,
+              progressView === 'checks' ? checksView : learningView
             );
           };
 

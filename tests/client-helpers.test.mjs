@@ -25,6 +25,26 @@ test('B04: only official sections survive repeated service headings and damaged 
   assert.equal(helpers.officialAuditExport(heading), '## Findings\n\nOK');
 });
 
+test('client plugin declares the locale service it reads through ctx.get', () => {
+  let entry;
+  new Function('window', 'document', source)(
+    { __ModuleLoader__: { load: value => { entry = value; } } },
+    { createElement: () => ({}), head: { appendChild() {} } }
+  );
+  const react = {
+    createElement: fakeH,
+    Fragment: Symbol('Fragment'),
+    useRef: value => ({ current: value }),
+    useCallback: fn => fn,
+    useEffect() {},
+    useState: value => [value, () => {}],
+  };
+  const plugin = entry.factory(() => react);
+  assert.ok(Array.isArray(plugin.inject), 'plugin exposes an inject list');
+  assert.ok(plugin.inject.includes('slots'));
+  assert.ok(plugin.inject.includes('locale'), 'locale must be declared in inject or ctx.get("locale") is refused');
+});
+
 test('parseAiText extracts fixed code and explanation from markers', () => {
   const raw = [
     '<<<CODE_MENTOR_FIXED',
@@ -249,15 +269,19 @@ test('main panel renders the editor and localized chart with a scored audit', ()
       bind: () => key => dictionary[lang][key],
       getSnapshot: () => ({ active: lang }),
     };
-    // Supply the loaded summary to Page's data state. Other hooks use their defaults.
-    let initial = true;
+    // Supply the loaded summary to Page's data state and keep hook state across re-renders
+    // so the Learning view (chart) can be opened from the History tab.
+    const hooks = [];
+    let cursor = 0;
+    let first = true;
     const react = {
       createElement: fakeH, Fragment: Symbol('Fragment'),
       useRef: current => ({ current }), useCallback: fn => fn, useEffect() {},
       useState(value) {
-        const state = initial ? summary : typeof value === 'function' ? value() : value;
-        initial = false;
-        return [state, () => {}];
+        const slot = cursor++;
+        if (!(slot in hooks)) hooks[slot] = first ? summary : typeof value === 'function' ? value() : value;
+        first = false;
+        return [hooks[slot], next => { hooks[slot] = typeof next === 'function' ? next(hooks[slot]) : next; }];
       },
     };
     const win = { __ModuleLoader__: { load: entry => { plugin = entry; } } };
@@ -279,8 +303,27 @@ test('main panel renders the editor and localized chart with a scored audit', ()
       nodes.push(node);
       render(node.children);
     }
-    render(Page({}));
+    function textOf(node) {
+      if (typeof node === 'string' || typeof node === 'number') return String(node);
+      if (!node || typeof node !== 'object') return '';
+      return renderText(node.children);
+    }
+    function renderText(children) {
+      return Array.isArray(children) ? children.map(textOf).join('') : textOf(children);
+    }
+    function draw() {
+      nodes.length = 0;
+      cursor = 0;
+      first = true;
+      render(Page({}));
+    }
+    draw();
     assert.ok(nodes.some(n => n.props?.className === 'cm-code-input'));
+    const learningTab = nodes.find(n => n.props?.className?.split(' ').includes('cm-tab')
+      && textOf(n) === dictionary[lang].progressLearning);
+    assert.ok(learningTab, 'Learning view tab should be rendered');
+    learningTab.props.onClick();
+    draw();
     const hit = nodes.find(n => n.props?.className === 'cm-hit');
     const date = new Intl.DateTimeFormat(lang, {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',

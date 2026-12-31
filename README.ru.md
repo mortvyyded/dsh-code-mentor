@@ -92,10 +92,10 @@ dsh plugin --profile desktop add dsh-code-mentor
 
 **GitHub.** В DSH откройте **Плагины → Добавить плагин** и вставьте URL репозитория: `https://github.com/mortvyyded/dsh-code-mentor`.
 
-**Архив релиза.** Скачайте `dsh-code-mentor-0.3.5.tgz` из [Releases](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) и установите локальный файл:
+**Архив релиза.** Скачайте `dsh-code-mentor-0.3.6.tgz` из [Releases](https://github.com/mortvyyded/dsh-code-mentor/releases/latest) и установите локальный файл:
 
 ```sh
-dsh plugin --profile desktop add ./dsh-code-mentor-0.3.5.tgz
+dsh plugin --profile desktop add ./dsh-code-mentor-0.3.6.tgz
 ```
 
 **Локальный клон.** Клонируйте репозиторий, затем в DSH откройте **Плагины → Добавить плагин** и вставьте путь к папке клона.
