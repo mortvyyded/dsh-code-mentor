@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
         errorText: 'Не получилось прочитать данные Code Mentor. Проверь, что папка code-mentor на месте, и попробуй ещё раз.',
         retry: 'Повторить',
         refreshError: 'Не удалось обновить данные. Показаны последние загруженные.',
-        kpiSessions: 'Разборов',
+        kpiSessions: 'Занятий',
         kpiSessionsNote: 'в истории',
         kpiMentor: 'Наставник',
         kpiMentorNote: 'средняя оценка разбора',
@@ -121,7 +121,7 @@ window.__ModuleLoader__.load({
         kind_improvement: 'Улучшение',
         kind_unknown: 'Разбор',
         emptyTitle: 'Здесь появится история проверок кода',
-        emptyText: 'Проверьте фрагмент или файлы на вкладке «Проверка» — результат появится здесь. Учебные баллы и повторение — в разделе «Обучение».',
+        emptyText: 'Здесь сохраняются отчёты о проверке файлов. Результат проверки фрагмента доступен только в редакторе.',
         emptyProjectTitle: 'В этом проекте пока нет разборов',
         emptyProjectText: 'Выбери «Все проекты» или запусти первую проверку кода в этом проекте — тогда здесь появится история.',
         showAllProjects: 'Показать все проекты',
@@ -420,7 +420,7 @@ window.__ModuleLoader__.load({
         auditOpenError: 'Не удалось открыть отчёт.',
         auditHistoryNoScore: 'Без оценки',
         auditRateLabel: 'Оценка наставника',
-        auditRateHint: 'От 0 до 10. Оценка сохранится в истории и на вкладке «Прогресс». Отдельная самооценка хранится отдельно и не заменяется уточнением источника.',
+        auditRateHint: 'От 0 до 10. Оценка появится в «Истории». Уточнение источника не заменяет отдельную самооценку.',
         auditRatePlaceholder: '0–10',
         auditRateSave: 'Сохранить оценку',
         auditRateSaving: 'Сохраняю оценку…',
@@ -609,7 +609,7 @@ window.__ModuleLoader__.load({
         errorText: 'Could not read Code Mentor data. Check that the code-mentor folder exists and try again.',
         retry: 'Retry',
         refreshError: 'Could not refresh the data. Showing the last loaded state.',
-        kpiSessions: 'Reviews',
+        kpiSessions: 'Learning sessions',
         kpiSessionsNote: 'in history',
         kpiMentor: 'Mentor',
         kpiMentorNote: 'average review score',
@@ -699,7 +699,7 @@ window.__ModuleLoader__.load({
         kind_improvement: 'Improvement',
         kind_unknown: 'Review',
         emptyTitle: 'Your code-check history will appear here',
-        emptyText: 'Check a snippet or files on the “Check” tab — the result will appear here. Learning scores and review live under “Learning”.',
+        emptyText: 'File audit reports are saved here. Snippet results stay in the editor.',
         emptyProjectTitle: 'No code checks in this project yet',
         emptyProjectText: 'Choose “All projects” or run the first code check in this project — its history will appear here.',
         showAllProjects: 'Show all projects',
@@ -998,7 +998,7 @@ window.__ModuleLoader__.load({
         auditOpenError: 'Could not open the report.',
         auditHistoryNoScore: 'Not rated',
         auditRateLabel: 'Mentor score',
-        auditRateHint: '0 to 10. The score is saved in history and on the Progress tab. A separate self-rating is kept separately and is not replaced by clarifying the source.',
+        auditRateHint: 'From 0 to 10. The score appears in History. Clarifying the source keeps a separate self-rating intact.',
         auditRatePlaceholder: '0–10',
         auditRateSave: 'Save score',
         auditRateSaving: 'Saving score…',
@@ -1187,7 +1187,7 @@ window.__ModuleLoader__.load({
         errorText: '无法读取 Code Mentor 数据。请检查 code-mentor 文件夹是否存在，然后重试。',
         retry: '重试',
         refreshError: '无法刷新数据。当前显示上次加载的状态。',
-        kpiSessions: '检查次数',
+        kpiSessions: '学习次数',
         kpiSessionsNote: '在历史记录中',
         kpiMentor: '导师',
         kpiMentorNote: '平均检查评分',
@@ -1277,7 +1277,7 @@ window.__ModuleLoader__.load({
         kind_improvement: '改进',
         kind_unknown: '审查',
         emptyTitle: '你的代码检查历史将显示在这里',
-        emptyText: '在“检查”标签中检查代码片段或文件——结果会显示在这里。学习评分和复习位于“学习”中。',
+        emptyText: '文件审查报告会保存在这里。代码片段的检查结果仅在编辑器中显示。',
         emptyProjectTitle: '此项目暂无代码检查记录',
         emptyProjectText: '选择“所有项目”，或在此项目中运行第一次代码检查——其历史将显示在这里。',
         showAllProjects: '显示所有项目',
@@ -1576,7 +1576,7 @@ window.__ModuleLoader__.load({
         auditOpenError: '无法打开报告。',
         auditHistoryNoScore: '未评分',
         auditRateLabel: '导师评分',
-        auditRateHint: '0 到 10。评分会保存到历史和“进度”标签页。单独的自评会另行保存，不会因说明来源而被替换。',
+        auditRateHint: '评分范围为 0 到 10 分，保存在“历史”中。说明来源不会替换单独的自评。',
         auditRatePlaceholder: '0–10',
         auditRateSave: '保存评分',
         auditRateSaving: '正在保存评分…',
@@ -1994,7 +1994,7 @@ window.__ModuleLoader__.load({
       .cm-audit-top .cm-audit-field{flex:1 1 220px;}
       .cm-audit-label{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary);}
       .cm-audit-sub{font-size:11px;color:var(--dsw-alias-label-secondary);line-height:1.45;margin:0;}
-      .cm-audit-files{border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,var(--dsw-alias-border-l1));border-top:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));border-radius:12px;background:var(--dsw-alias-bg-layer-2);padding:10px 11px;min-width:0;}
+      .cm-audit-files{container-type:inline-size;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,var(--dsw-alias-border-l1));border-top:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));border-radius:12px;background:var(--dsw-alias-bg-layer-2);padding:10px 11px;min-width:0;}
       .cm-audit-files-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
       .cm-audit-files-actions{display:flex;gap:6px;flex-wrap:wrap;}
       .cm-audit-groups{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
@@ -2009,7 +2009,7 @@ window.__ModuleLoader__.load({
       .cm-audit-select-hint{margin-top:4px;}
       .cm-audit-file-head{display:flex;justify-content:space-between;gap:8px;padding:6px 7px 2px 27px;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);font-weight:650;}
       .cm-audit-file-list{display:flex;flex-direction:column;gap:1px;margin-top:8px;max-height:290px;overflow:auto;padding-top:6px;border-top:1px solid var(--dsw-alias-border-l1);}
-      .cm-audit-file{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;border-left:2px solid transparent;cursor:pointer;min-width:0;user-select:none;}
+      .cm-audit-file{display:flex;flex:none;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;border-left:2px solid transparent;cursor:pointer;min-width:0;user-select:none;}
       @media (hover:hover) and (pointer:fine){.cm-audit-file:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-layer-1));}}
       .cm-audit-file.is-selected{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 13%,var(--dsw-alias-bg-layer-1));border-left-color:var(--dsw-alias-brand-primary);}
       @media (hover:hover) and (pointer:fine){.cm-audit-file.is-selected:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 17%,var(--dsw-alias-bg-layer-1));}}
@@ -2179,7 +2179,7 @@ window.__ModuleLoader__.load({
       .cm-audit-history-confirm-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere;}
       .cm-audit-history-confirm-meta{font-size:10.5px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;}
       .cm-audit-group{max-width:100%;overflow:hidden;text-overflow:ellipsis;}
-      .cm-work.cm-work-wide{grid-template-columns:minmax(0,1.24fr) minmax(340px,.92fr);}
+      .cm-work.cm-work-wide:not(.cm-work-solo){grid-template-columns:minmax(0,1.24fr) minmax(340px,.92fr);}
       .cm-work.cm-work-narrow{grid-template-columns:minmax(0,1fr);}
       .cm-work.cm-work-narrow .cm-editor-wrap{height:320px;}
       .cm-work.cm-work-narrow .cm-result-head,.cm-work.cm-work-narrow .cm-result-body{padding:12px;}
@@ -2200,6 +2200,18 @@ window.__ModuleLoader__.load({
       .cm-audit-file-path{white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;}
       .cm-root,.cm-shell,.cm-work,.cm-audit-file-list{max-width:100%;min-width:0;}
       .cm-audit-file-list{overflow-x:hidden;}
+      @container (max-width:540px){
+        .cm-audit-file-head{display:none;}
+        .cm-audit-file{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:5px 8px;padding-block:10px;}
+        .cm-audit-file input{grid-row:1/3;align-self:start;}
+        .cm-audit-file-path{grid-column:2/-1;}
+        .cm-audit-file-status{grid-column:2;justify-self:start;}
+        .cm-audit-file-method,.cm-audit-file-meta{grid-column:3;white-space:normal;}
+      }
+      .cm-checks{margin-bottom:14px;}
+      .cm-quality-details>summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere;}
+      .cm-quality-details[open]>summary{margin-bottom:12px;}
+      .cm-quality-details .cm-quality{padding:0;border:0;}
       @media (max-width:780px){
         .cm-panel-modes{align-items:flex-start;flex-direction:column;}
       }
@@ -2242,7 +2254,7 @@ window.__ModuleLoader__.load({
       .cm-root .cm-audit-doc-files,.cm-root .cm-evidence-id,
       .cm-root .cm-evidence-ref code,.cm-root .cm-evidence-quote{font-size:12px;}
       @media (pointer:coarse){
-        .cm-root .cm-btn,.cm-root .cm-icon-btn,.cm-select,.cm-root .cm-tab,.cm-root .cm-more-btn,.cm-root .cm-audit-file,.cm-root .cm-audit-group,.cm-root .cm-audit-filter,.cm-root .cm-audit-rank-btn,.cm-root .cm-audit-notes-btn{min-height:44px;}
+        .cm-root .cm-mode-btn,.cm-root .cm-mini-btn,.cm-root .cm-btn,.cm-root .cm-icon-btn,.cm-select,.cm-root .cm-tab,.cm-root .cm-more-btn,.cm-root .cm-audit-file,.cm-root .cm-audit-group,.cm-root .cm-audit-filter,.cm-root .cm-audit-rank-btn,.cm-root .cm-audit-notes-btn{min-height:44px;}
         .cm-root .cm-icon-btn{width:44px;height:44px;}
         .cm-root .cm-audit-group,.cm-root .cm-audit-filter{padding:8px 12px;}
       }
@@ -6549,6 +6561,7 @@ window.__ModuleLoader__.load({
           const activeCoverageFilter = coverageUnavailable ? 'all' : coverageFilter;
           const visibleFiles = filterAuditFiles(files, activeCoverageFilter, query);
           const visiblePathSet = new Set(visibleFiles.map(file => file.path));
+          const focusInList = visiblePathSet.has(focusedPath);
           const effectiveFiles = visibleFiles.filter(file => selected[file.path]);
           const effectivePaths = effectiveFiles.map(file => file.path);
           const effectiveChars = effectiveFiles.reduce((sum, file) => sum + (Number(file.chars) || 0), 0);
@@ -7431,21 +7444,6 @@ window.__ModuleLoader__.load({
                     h('p', { className: 'cm-audit-sub' }, t('auditVerifyCost')),
                     h('p', { className: 'cm-audit-sub' }, t('auditVerifyHint'))
                   ),
-                  h('div', { className: 'cm-audit-actions' },
-                    running
-                      ? h('button', {
-                          type: 'button',
-                          className: 'cm-btn',
-                          onClick: stopAudit,
-                        }, h(Icon, { name: 'stop', size: 13 }), t('stop'))
-                      : h('button', {
-                          type: 'button',
-                          className: 'cm-btn cm-btn-primary',
-                          disabled: !canRun,
-                          onClick: runAudit,
-                        }, h(Icon, { name: 'spark', size: 14 }), t('auditRun')),
-                    chatButton()
-                  ),
                   h('div', { className: 'cm-audit-files' },
                     h('div', { className: 'cm-audit-files-head' },
                       h('div', null,
@@ -7491,20 +7489,6 @@ window.__ModuleLoader__.load({
                                 coverageUnavailableBlock,
                                 h('div', { className: 'cm-audit-empty' }, t('auditFilesEmpty')))
                             : h(React.Fragment, null,
-                                h('div', { className: 'cm-audit-summary' },
-                                  h('span', { className: overLimit ? 'cm-audit-warn' : '' },
-                                    fill(t('auditSelected'), {
-                                      selected: formatInt(effectivePaths.length),
-                                      total: formatInt(visibleFiles.length),
-                                      chars: formatInt(effectiveChars),
-                                      limit: formatInt(limits.maxTotalChars),
-                                    })
-                                  ),
-                                  h('span', { title: t('auditCharsNote') }, fill(t('auditLimit'), {
-                                    chars: formatInt(limits.maxTotalChars),
-                                    batches: formatInt(limits.maxBatches),
-                                  }))
-                                ),
                                 selectedHidden > 0
                                   ? h('p', { className: 'cm-note cm-audit-hidden' },
                                       fill(t('auditHiddenSelected'), { count: formatInt(selectedHidden) }))
@@ -7617,7 +7601,6 @@ window.__ModuleLoader__.load({
                                       ),
                                       h('div', { className: 'cm-audit-file-list' },
                                         visibleFiles.map((file, fileIndex) => {
-                                          const focusInList = visibleFiles.some(item => item.path === focusedPath);
                                           const fileSelected = Boolean(selected[file.path]);
                                           const fileStatus = coverageUnavailable ? 'unknown' : auditStatusOf(file);
                                           const statusLabel = t(fileStatus === 'unknown'
@@ -7701,6 +7684,35 @@ window.__ModuleLoader__.load({
                                     ),
                                 null
                               )
+                  ),
+                  files.length > 0 && h('div', { className: 'cm-audit-summary' },
+                    h('span', { className: overLimit ? 'cm-audit-warn' : '' },
+                      fill(t('auditSelected'), {
+                        selected: formatInt(effectivePaths.length),
+                        total: formatInt(visibleFiles.length),
+                        chars: formatInt(effectiveChars),
+                        limit: formatInt(limits.maxTotalChars),
+                      })
+                    ),
+                    h('span', { title: t('auditCharsNote') }, fill(t('auditLimit'), {
+                      chars: formatInt(limits.maxTotalChars),
+                      batches: formatInt(limits.maxBatches),
+                    }))
+                  ),
+                  h('div', { className: 'cm-audit-actions' },
+                    running
+                      ? h('button', {
+                          type: 'button',
+                          className: 'cm-btn',
+                          onClick: stopAudit,
+                        }, h(Icon, { name: 'stop', size: 13 }), t('stop'))
+                      : h('button', {
+                          type: 'button',
+                          className: 'cm-btn cm-btn-primary',
+                          disabled: !canRun,
+                          onClick: runAudit,
+                        }, h(Icon, { name: 'spark', size: 14 }), t('auditRun')),
+                    chatButton()
                   ),
                 ),
                 h('p', { className: 'cm-note' }, t('auditDisclaimer'))
@@ -8656,17 +8668,13 @@ window.__ModuleLoader__.load({
             setTab('code');
           }, []);
 
+          const isCodeNext = next => Boolean(next) && (next.codeWork === true
+            || next.codeKind === true || isCodeWorkKind(next.kind) || isCodeWorkRecord(next)
+            || next.reason === 'limitations' || next.reason === 'audit');
           const renderNext = () => {
             const next = data.next;
             if (!next) return null;
-            const codeKind = Boolean(
-              next.codeWork === true
-              || next.codeKind === true
-              || isCodeWorkKind(next.kind)
-              || isCodeWorkRecord(next)
-              || next.reason === 'limitations'
-              || next.reason === 'audit'
-            );
+            const codeKind = isCodeNext(next);
             const isLimitations = next.reason === 'limitations';
             const isAudit = next.reason === 'audit';
             const isUnclear = next.reason === 'unclear' && !codeKind;
@@ -8763,8 +8771,11 @@ window.__ModuleLoader__.load({
             );
           };
 
-          const renderKpis = () => {
-            const averages = data.averages || {};
+          const renderKpis = learning => {
+            const values = key => learning.map(row => row[key]).filter(Number.isFinite);
+            const average = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+            const mentors = values('mentor');
+            const averages = { mentor: average(mentors), learner: average(values('learner')) };
             const learningDue = Array.isArray(data.due)
               ? data.due.filter(item => !isCodeWorkRecord(item) && !isCodeWorkKind(item.kind))
               : null;
@@ -8784,11 +8795,11 @@ window.__ModuleLoader__.load({
               h('span', { className: 'cm-metric-note' }, note)
             );
             return h('section', { className: 'cm-card cm-metrics', 'aria-label': t('metricsLabel') },
-              metric('sessions', t('kpiSessions'), String(data.sessions), '', t('kpiSessionsNote'), ''),
+              metric('sessions', t('kpiSessions'), String(learning.length), '', t('kpiSessionsNote'), ''),
               metric('mentor', t('kpiMentor'), formatAvg(averages.mentor), averages.mentor == null ? '' : '/10',
                 fill(t('kpiMentorScored'), {
-                  scored: formatInt(data.counts && data.counts.mentor),
-                  total: formatInt(data.counts && data.counts.sessions),
+                  scored: formatInt(mentors.length),
+                  total: formatInt(learning.length),
                 }), 'mentor'),
               metric('learner', t('kpiLearner'), formatAvg(averages.learner), averages.learner == null ? '' : '/10',
                 t('kpiLearnerNote'), 'learner'),
@@ -8891,17 +8902,30 @@ window.__ModuleLoader__.load({
             );
           };
 
+          const scoreBlock = (label, value, note, tone) => h('div', { className: 'cm-score' },
+            h('span', { className: 'cm-score-label' }, label),
+            h('span', { className: cx('cm-score-value', tone ? `cm-tone-${tone}` : '') },
+              value === null || value === undefined ? t('noScoreShort') : formatScore(value),
+              value === null || value === undefined ? null : h('span', { className: 'cm-score-max' }, '/10')
+            ),
+            note ? h('span', { className: 'cm-score-note' }, note) : null
+          );
+          const mentorScore = record => {
+            const source = record.ratingSource
+              || (record.mentorBy === 'self' ? 'self' : record.mentorBy === 'user' ? 'user_entered' : '');
+            return scoreBlock(t('mentor'), record.mentor, source ? ratingSourceText(source) : null, 'mentor');
+          };
+          const renderUnclear = (record, label) => {
+            const items = record.unclear || [];
+            if (!items.length) return null;
+            return h('div', { className: 'cm-chips cm-chips-left' },
+              items.slice(0, 3).map((item, index) =>
+                h('span', { className: 'cm-chip cm-chip-warn', key: index }, label + ' ' + item)),
+              items.length > 3 ? h('span', { className: 'cm-chip' }, '+' + (items.length - 3)) : null);
+          };
           const renderRecent = (items) => {
             items = Array.isArray(items) ? items : [];
             const visible = expanded ? items : items.slice(0, RECENT_PAGE);
-            const scoreBlock = (label, value, note, tone) => h('div', { className: 'cm-score' },
-              h('span', { className: 'cm-score-label' }, label),
-              h('span', { className: cx('cm-score-value', tone ? `cm-tone-${tone}` : '') },
-                value === null || value === undefined ? t('noScoreShort') : formatScore(value),
-                value === null || value === undefined ? null : h('span', { className: 'cm-score-max' }, '/10')
-              ),
-              note ? h('span', { className: 'cm-score-note' }, note) : null
-            );
             return h('section', { className: 'cm-card cm-recent' },
               h('div', { className: 'cm-card-head' },
                 h('div', null,
@@ -8911,11 +8935,6 @@ window.__ModuleLoader__.load({
               ),
               h('div', { className: 'cm-list' },
                 visible.map((record, recordIndex) => {
-                  const recordSource = record.ratingSource
-                    || (record.mentorBy === 'self' ? 'self' : record.mentorBy === 'user' ? 'user_entered' : '');
-                  const mentorNote = recordSource ? (ratingSourceText(recordSource) || null) : null;
-                  const codeRecord = record.codeWork === true || isCodeWorkKind(record.kind) || isCodeWorkRecord(record);
-                  const unclearLabel = codeRecord ? t('auditUnclearCodePrefix') : t('unclearPrefix');
                   return h('article', {
                     key: `${record.ts}|${record.project}|${record.topic}|${recordIndex}`,
                     className: 'cm-recent-row',
@@ -8924,19 +8943,10 @@ window.__ModuleLoader__.load({
                     h('div', { className: 'cm-recent-main' },
                       h('div', { className: 'cm-recent-topic' }, record.topic),
                       h('div', { className: 'cm-recent-meta' }, `${projectName(record.project, t)} · ${formatDate(record.ts)}`),
-                      record.unclear && record.unclear.length > 0
-                        ? h('div', { className: 'cm-chips cm-chips-left' },
-                            record.unclear.slice(0, 3).map((item, index) =>
-                              h('span', { className: 'cm-chip cm-chip-warn', key: index }, `${unclearLabel} ${item}`)
-                            ),
-                            record.unclear.length > 3
-                              ? h('span', { className: 'cm-chip', key: 'more' }, `+${record.unclear.length - 3}`)
-                              : null
-                          )
-                        : null
+                      renderUnclear(record, t('unclearPrefix'))
                     ),
                     h('div', { className: 'cm-scores' },
-                      scoreBlock(t('mentor'), record.mentor, mentorNote, 'mentor'),
+                      mentorScore(record),
                       scoreBlock(t('learner'), record.learner, null, 'learner')
                     )
                   );
@@ -8955,20 +8965,6 @@ window.__ModuleLoader__.load({
           const renderChecks = (items) => {
             const list = Array.isArray(items) ? items : [];
             const visible = expanded ? list : list.slice(0, RECENT_PAGE);
-            const mentorScore = (record) => {
-              const recordSource = record.ratingSource
-                || (record.mentorBy === 'self' ? 'self' : record.mentorBy === 'user' ? 'user_entered' : '');
-              const mentorNote = recordSource ? (ratingSourceText(recordSource) || null) : null;
-              const hasScore = record.mentor !== null && record.mentor !== undefined;
-              return h('div', { className: 'cm-score' },
-                h('span', { className: 'cm-score-label' }, t('mentor')),
-                h('span', { className: cx('cm-score-value', 'cm-tone-mentor') },
-                  hasScore ? formatScore(record.mentor) : t('noScoreShort'),
-                  hasScore ? h('span', { className: 'cm-score-max' }, '/10') : null
-                ),
-                mentorNote ? h('span', { className: 'cm-score-note' }, mentorNote) : null
-              );
-            };
             return h('section', { className: 'cm-card cm-recent cm-checks' },
               h('div', { className: 'cm-card-head' },
                 h('div', null,
@@ -8991,33 +8987,22 @@ window.__ModuleLoader__.load({
                         h('div', { className: 'cm-recent-main' },
                           h('div', { className: 'cm-recent-topic' }, record.topic),
                           h('div', { className: 'cm-recent-meta' }, `${projectName(record.project, t)} · ${formatDate(record.ts)}`),
-                          record.unclear && record.unclear.length > 0
-                            ? h('div', { className: 'cm-chips cm-chips-left' },
-                                record.unclear.slice(0, 3).map((item, index) =>
-                                  h('span', { className: 'cm-chip cm-chip-warn', key: index }, `${t('auditUnclearCodePrefix')} ${item}`)
-                                ),
-                                record.unclear.length > 3
-                                  ? h('span', { className: 'cm-chip', key: 'more' }, `+${record.unclear.length - 3}`)
-                                  : null
-                              )
-                            : null,
-                          hasReport
-                            ? h('div', { className: 'cm-check-actions' },
+                          renderUnclear(record, t('auditUnclearCodePrefix')),
+                          h('div', { className: 'cm-check-actions' },
                                 h('button', {
                                   type: 'button',
                                   className: 'cm-mini-btn',
                                   onClick: () => openAuditFromProgress({
                                     project: record.project,
-                                    reportPath: record.reportPath,
+                                    reportPath: hasReport ? record.reportPath : '',
                                     reportVersion: typeof record.reportVersion === 'string' ? record.reportVersion : '',
-                                    reportLinkStatus: record.reportLinkStatus || 'linked',
+                                    reportLinkStatus: record.reportLinkStatus || (hasReport ? 'linked' : 'none'),
                                     reportLinkReason: record.reportLinkReason || '',
                                     topic: record.topic,
                                     date: record.ts,
                                   }),
-                                }, h(Icon, { name: 'file', size: 12 }), h('span', null, t('openReport')))
+                                }, h(Icon, { name: hasReport ? 'file' : 'folder', size: 12 }), h('span', null, t(hasReport ? 'openReport' : 'nextAuditHistory')))
                               )
-                            : null
                         ),
                         h('div', { className: 'cm-scores' }, mentorScore(record))
                       );
@@ -9100,7 +9085,10 @@ window.__ModuleLoader__.load({
                 }, t('retry'))
               );
             }
-            if (!data || !data.hasData) return renderEmpty();
+            const warning = data && data.recovery
+              ? h('p', { className: 'cm-audit-warning', role: 'alert' }, t(recoveryMessage(data.recovery)))
+              : null;
+            if (!data || !data.hasData) return h(React.Fragment, null, warning, renderEmpty());
             const staleError = error && data
               ? h('div', { className: 'cm-card cm-state', role: 'alert' },
                   h('h2', { className: 'cm-state-title' }, t('errorTitle')),
@@ -9120,15 +9108,7 @@ window.__ModuleLoader__.load({
               || isCodeWorkRecord(record);
             const checks = (data.recent || []).filter(isCheck);
             const learning = (data.recent || []).filter(record => !isCheck(record));
-            const next = data.next;
-            const nextIsCode = Boolean(next) && (
-              next.codeWork === true
-              || next.codeKind === true
-              || isCodeWorkKind(next.kind)
-              || isCodeWorkRecord(next)
-              || next.reason === 'limitations'
-              || next.reason === 'audit'
-            );
+            const nextIsCode = isCodeNext(data.next);
             const viewSwitch = h('div', { className: 'cm-tabs cm-view-tabs', role: 'group', 'aria-label': t('progressViewsLabel') },
               h('button', {
                 type: 'button',
@@ -9144,18 +9124,17 @@ window.__ModuleLoader__.load({
               }, t('progressLearning'))
             );
             const checksView = h(React.Fragment, null,
+              nextIsCode && data.next.reason === 'limitations' ? renderNext() : null,
               renderChecks(checks),
               renderQuality()
             );
             const learningView = h(React.Fragment, null,
               nextIsCode ? null : renderNext(),
-              renderKpis(),
-              data.recovery && h('p', { className: 'cm-audit-warning', role: 'alert' },
-                t(recoveryMessage(data.recovery))),
+              renderKpis(learning),
               h('div', { className: cx('cm-grid', studyEmpty && 'cm-grid-compact') },
                 h('div', { className: 'cm-col' },
                   h(Chart, {
-                    trend: data.trend || [],
+                    trend: learning.slice(0, 7).reverse().map(row => ({ ...row, date: String(row.ts || '').slice(0, 10) })),
                     t,
                     formatDate,
                     formatDateTime,
@@ -9175,6 +9154,7 @@ window.__ModuleLoader__.load({
             );
             return h(React.Fragment, null,
               staleError,
+              warning,
               viewSwitch,
               progressView === 'checks' ? checksView : learningView
             );
@@ -9267,10 +9247,13 @@ window.__ModuleLoader__.load({
               onClick,
             }, label);
             const stats = q;
-            return h('section', { className: 'cm-card cm-quality', 'aria-label': t('qualityTitle') },
+            return h('details', { className: 'cm-card cm-quality-details' },
+              h('summary', null, t('qualityTitle'), ' · ',
+                hasAverage && count ? formatScore(q.rounded) + '/10 · ' : '',
+                fill(t('qualityCounts'), { count: formatInt(count), audits: formatInt(audits) })),
+              h('section', { className: 'cm-quality', 'aria-label': t('qualityTitle') },
               h('div', { className: 'cm-card-head' },
                 h('div', null,
-                  h('h2', { className: 'cm-h2' }, t('qualityTitle')),
                   h('p', { className: 'cm-sub' }, noSelfActive ? t('qualitySubtitle') : t('qualitySourceNote'))
                 ),
                 anyActive
@@ -9376,7 +9359,7 @@ window.__ModuleLoader__.load({
                         )
                       : null
                   )
-            );
+            ));
           };
 
           const shell = content => h('div', { className: 'cm-root' },

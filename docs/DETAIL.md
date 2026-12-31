@@ -1,6 +1,6 @@
 # Code Mentor for DeepSeek Harness
 
-Use **Code snippet** to review, explain or improve a single file. The editor only changes its own copy. Use **Review selected files** for a read-only project audit. Review references, check coverage and run your own tests.
+Use **Check snippet** to review, explain or improve a single file. The editor only changes its own copy. Use **Check files** for a read-only project audit. Review references, check coverage and run your own tests.
 
 ## Workspace
 
@@ -9,7 +9,7 @@ The default path is `~/.dsh/code-mentor`. The plugin creates data folders when n
 - `projects.md` lists optional project shortcuts.
 - `audits/` stores Markdown reports and snapshot metadata.
 - `progress/` stores ratings, operation state and file coverage.
-- `dashboard.html` is a separate local view generated with Python. The DSH Progress panel reads the underlying records directly.
+- `dashboard.html` is a separate local view generated with Python. The DSH History panel reads the underlying records directly.
 
 Keep this directory private. Back up audits and progress together while DSH is closed. A report may contain excerpts from source files.
 

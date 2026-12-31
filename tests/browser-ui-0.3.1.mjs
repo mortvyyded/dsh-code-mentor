@@ -54,7 +54,7 @@ const auditFile = { audit: auditItem, text: reportMarkdown, version: '1' };
 const files = paths.map((p, i) => ({ path: p, lines: 25, chars: 450, status: i < 2 ? 'audited' : 'new' }));
 const loaded = async (lang = 'ru', opts = {}) => {
   const p = await browser.newPage({ viewport: { width: 1120, height: 768 }, timezoneId: 'Europe/Moscow',
-    locale: lang === 'ru' ? 'ru-RU' : 'en-US', offline: true });
+    locale: lang === 'ru' ? 'ru-RU' : 'en-US', offline: true, hasTouch: !!opts.touch });
   p.setDefaultTimeout(4000);
   p.on('pageerror', e => out.errors.push(e.message));
   if (opts.reducedMotion) await p.emulateMedia({ reducedMotion: opts.reducedMotion });
@@ -95,7 +95,7 @@ const loaded = async (lang = 'ru', opts = {}) => {
         const updated = { ...auditItem, mentor: body.mentor ?? auditItem.mentor, ratingSource: body.ratingSource || auditItem.ratingSource };
         return json({ ok: true, report: updated, dashboard: { ok: true } });
       }
-      if (k === 'summary') return json(summary);
+      if (k === 'summary') return json(opts.summary || summary);
       if (k === 'projects') return json({ projects: [{ name: 'Demo', path: 'Demo', exists: true }] });
       if (k === 'project-files') return json({ files: opts.partialFiles ? files.slice(0, 3) : files,
         limits: { supported: true, maxTotalChars: 2000000, maxBatches: 16 } });
@@ -297,6 +297,7 @@ try {
   await p.keyboard.press('Home');
   const modeHome = await m.evaluate(e => document.activeElement === e);
   await p.locator('.cm-tab').nth(1).click();
+  await p.locator('.cm-view-tabs button').nth(1).click();
   await p.locator('.cm-chart').waitFor();
   await tick(p);
   const chart = await p.evaluate(() => {
@@ -351,9 +352,52 @@ try {
   check('U08', 'EN has no Russian labels and fonts >=12', enCheck.russian === false && enCheck.fs === true, JSON.stringify(enCheck));
   await en.close();
 } catch (e) { check('U09', 'threw', false, String(e)); }
+// History must expose recovery problems even with no rows or only audits.
+try {
+  for (const records of [[], [{ project: 'Demo', topic: 'File review', kind: 'audit', mentor: 9, ts: '2026-12-20' }]]) {
+    const p = await loaded('ru', { summary: { ...buildSummary(records), recovery: { blocking: true } } });
+    await p.locator('.cm-tab').nth(1).click();
+    const notice = p.locator('[role=alert]').filter({ hasText: 'конфликт восстановления' });
+    await notice.waitFor();
+    if (records.length) {
+      await p.locator('.cm-view-tabs button').nth(1).click();
+      await notice.waitFor();
+      check('H1', 'no audits in learning', await p.locator('.cm-metric-value').first().innerText() === '0'
+        && await p.locator('.cm-chart-svg circle').count() === 0);
+    }
+    check('H1', 'recovery visible with ' + records.length + ' rows', true);
+    await p.close();
+  }
+} catch (e) { check('H1', 'history', false, String(e)); }
+
+try {
+  const p = await loaded('ru', { touch: true });
+  await p.locator('.cm-mode-btn').nth(1).click();
+  await p.locator('.cm-audit-file').first().waitFor();
+  for (const width of [390, 760, 1024, 1360]) {
+    await p.setViewportSize({ width, height: 850 });
+    await tick(p);
+    const ok = await p.evaluate(() => {
+      const rows = [...document.querySelectorAll('.cm-audit-file')];
+      const grid = document.querySelector('.cm-work');
+      return rows.length > 3 && grid.firstElementChild.offsetWidth >= grid.clientWidth - 2
+        && rows.every(row => {
+          const box = row.getBoundingClientRect();
+          const label = row.querySelector('.cm-audit-file-path').getBoundingClientRect();
+          return box.height >= 44 && label.top >= box.top && label.bottom <= box.bottom;
+        });
+    });
+    check('H2', 'touch paths fit and setup fills panel at ' + width, ok);
+  }
+  await p.locator('.cm-audit-file').first().focus();
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Space');
+  check('H2', 'keyboard selects intended file', await p.locator('.cm-audit-file').nth(1).getAttribute('aria-checked') === 'true');
+  await p.close();
+} catch (e) { check('H2', 'geometry', false, String(e)); }
 await browser.close();
 const all = Object.values(out.checks).flat();
 out.summary = { total: all.length, failed: all.filter(x => !x.ok).length };
 await fs.writeFile(path.join(D, 'ui-browser-0.3.1.json'), JSON.stringify(out, null, 2));
 console.log(JSON.stringify({ summary: out.summary, checks: Object.fromEntries(Object.entries(out.checks).map(([k, v]) => [k, v.map(x => ({ name: x.name, ok: x.ok }))])), errors: out.errors }, null, 2));
-process.exit(out.summary.failed ? 1 : 0);
+process.exit(out.summary.failed || out.errors.length ? 1 : 0);

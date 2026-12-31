@@ -1,0 +1,41 @@
+name: Verify
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm test
+      - name: Install isolated browser dependencies
+        shell: pwsh
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP 'browser'
+          npm install --prefix $tools --no-audit --no-fund --ignore-scripts react@18.3.1 react-dom@18.3.1 playwright-core@1.56.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $tools 'browsers'
+          node "$tools/node_modules/playwright-core/cli.js" install --only-shell chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $shell = Get-ChildItem $env:PLAYWRIGHT_BROWSERS_PATH -Recurse -File | Where-Object Name -Match 'headless[_-]shell\.exe$' | Select-Object -First 1
+          if (!$shell) { throw 'Headless Shell missing' }
+          "CM_BROWSER_ENV=$tools/node_modules" >> $env:GITHUB_ENV
+          "CM_CHROMIUM_EXE=$($shell.FullName)" >> $env:GITHUB_ENV
+      - run: node tests/browser-ui-0.3.1.mjs
+      - run: node tests/real-server-headless.mjs
+      - run: npm pack --ignore-scripts --dry-run

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 async function loadDict() {
-  const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
+  const source = (await readFile(new URL('../client.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
   const start = source.indexOf('const DICT = {');
   const end = source.indexOf('\n    };\n\n    const CSS = ', start);
   assert.ok(start >= 0 && end > start, 'DICT block must be present in client.js');

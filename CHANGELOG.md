@@ -6,12 +6,16 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- UI audit follow-up: the Progress tab lists recent checks with a Checks/Learning switch and can open saved reports; the main action is «Проверить код» (with «Спросить в чате» as secondary); UI copy is unified across English, Russian and Chinese; gradients and decorative dots are removed from metric cards; the audit file list supports arrow-key navigation and 44px touch targets.
+- History separates saved file checks from learning sessions. Audit quality opens on demand. The chart and study metrics use learning records only.
+- Check files uses the full panel until a report opens. Selection totals sit beside the launch controls. Keyboard navigation and larger touch targets improve file selection.
+- Updated all three guides, UI examples and screenshots for DSH 0.4.0-rc.2. Added Windows CI for Node, browser and HTTP integration tests.
 
 ### Fixed
 
-- The UI now follows DeepSeek Harness's active locale again. The client plugin declared only `slots` in `inject` and read `locale` through `ctx.get('locale')`, which DSH refuses for undeclared services; the missing locale silently fell back to English in 0.3.5 (0.3.1 fell back to Russian). The plugin now declares `locale` in `inject`, and when the locale service is unavailable it guesses from the browser language instead of a hardcoded language.
-- Added a regression test that checks the client plugin declares the `locale` dependency.
+- The plugin declares DSH's locale service and follows the selected language. A browser fallback supports English, Russian and Simplified Chinese.
+- Missing or disputed report links lead to project history. Recovery warnings remain visible in both history views, including empty states.
+- Long paths no longer overlap on touch screens. History explains which results are saved.
+- Browser checks now open Learning explicitly. Dictionary checks accept Windows and Unix line endings.
 
 ## [0.3.5] — 2026-12-31
 

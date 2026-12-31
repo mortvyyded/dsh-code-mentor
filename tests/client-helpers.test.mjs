@@ -258,10 +258,12 @@ test('audit coverage helpers count and filter files by status and search', () =>
 
 // The hidden Progress panel renders as soon as the summary arrives, even on Code.
 // Exercise the registered Page and its children, not just module registration.
-test('main panel renders the editor and localized chart with a scored audit', () => {
+test('main panel renders the editor and localized learning chart excluding scored audits', () => {
   const ts = '2026-01-15T12:30:00Z';
   const point = { ts, date: '2026-01-15', project: 'Demo', topic: 'Review', mentor: 7.5, learner: null };
-  const summary = { hasData: true, sessions: 1, trend: [point], recent: [], projects: ['Demo'] };
+  const audit = { ...point, kind: 'audit', codeWork: true, topic: 'File audit', mentor: 10 };
+  const summary = { hasData: true, sessions: 2, trend: [point, audit],
+    recent: [audit, { ...point, kind: 'lesson' }], projects: ['Demo'] };
   for (const lang of ['ru', 'en']) {
     let plugin, Page, dictionary;
     const locale = {
@@ -324,7 +326,9 @@ test('main panel renders the editor and localized chart with a scored audit', ()
     assert.ok(learningTab, 'Learning view tab should be rendered');
     learningTab.props.onClick();
     draw();
-    const hit = nodes.find(n => n.props?.className === 'cm-hit');
+    const hits = nodes.filter(n => n.props?.className === 'cm-hit');
+    assert.equal(hits.length, 1);
+    const [hit] = hits;
     const date = new Intl.DateTimeFormat(lang, {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
     }).format(new Date(ts)).replace(/\.$/, '').replace(' г.', '');
