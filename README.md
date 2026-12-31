@@ -39,7 +39,7 @@ Open **Code Mentor → Check snippet → Buggy sample → Check and fix**. Inspe
 
 ## See it in action
 
-Version 0.3.6 · Synthetic data and simulated model responses. A new profile starts empty.
+Version 0.3.7 · Synthetic data and simulated model responses. A new profile starts empty.
 
 ### Preview a fix before applying it
 
@@ -49,9 +49,9 @@ Version 0.3.6 · Synthetic data and simulated model responses. A new profile sta
 
 ![Check files and inspect the saved report](docs/review-en.png)
 
-### History groups file checks separately from learning
+### History: scores, trends and summary cards
 
-![History groups file checks separately from learning](docs/progress-en.png)
+![History with summary cards, a score chart and saved checks](docs/progress-en.png)
 
 <details>
 <summary>Other interface languages</summary>

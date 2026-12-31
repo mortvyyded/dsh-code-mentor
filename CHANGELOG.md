@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.3.7] — 2026-12-31
+
+### Changed
+
+- Combine validated batches locally, removing the redundant synthesis request. Large audits run up to two batches concurrently and revert to sequential processing on retries.
+- Separate received, accepted, rejected and missing review decisions. Copy findings with IDs, sources and review context from both current and previous reports.
+
+### Fixed
+
+- A successful multi-batch audit keeps its final report after the last batch.
+- History restores check scores, the trend chart and summary cards, separate from learning statistics.
+- Duplicate finding cards no longer appear after re-verification or report copying.
+
 ## [0.3.6] — 2026-12-31
 
 ### Changed

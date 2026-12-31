@@ -287,7 +287,7 @@ window.__ModuleLoader__.load({
         auditBatch: 'Пакет {index} из {total}',
         auditRetry: 'Повтор пакета {index} из {total} · попытка {attempt} из {maxAttempts}…',
         auditFilesInBatch: 'Файлы пакета: {files}',
-        auditReportPhase: 'Модель собирает итоговый отчёт…',
+        auditReportPhase: 'Объединяем результаты пакетов…',
     auditReportSingle: 'Модель анализирует файлы и пишет отчёт…',
     auditVerifyLabel: 'Перепроверить серьёзные находки',
     auditVerifyCost: 'До 3 дополнительных запросов к выбранной модели; ей могут уйти дополнительные фрагменты уже выбранных файлов.',
@@ -336,17 +336,28 @@ window.__ModuleLoader__.load({
     auditEvidenceReasonRefuteWeakReason: 'контропора не связана с тезисом или опорными строками',
     auditEvidenceReasonRefuteUnresolvedMissing: 'в тезисе остался неустранённый пробел в данных',
     auditEvidenceReasonConfirmChain: 'в тезисе не заполнены условие, действие или последствие',
-    auditEvidenceReasonConfirmGrounding: 'подтверждающие строки не связаны с тезисом',
+    auditEvidenceReasonConfirmGrounding: 'по указанным строкам не удалось доказать вывод модели',
     auditEvidenceReasonConfirmInvalid: 'ссылки подтверждения не сверены с переданным текстом',
     auditEvidenceReasonNotEnabled: 'дополнительная перепроверка не включена',
     auditEvidenceReasonReviewConfirmed: 'подтверждено проверкой',
     auditEvidenceReasonReviewRefuted: 'опровергнуто проверкой',
     auditEvidenceReasonReviewMissing: 'ответ проверки не содержит решения по этому тезису',
     auditEvidenceNoneConfirmed: 'Подтверждённых серьёзных находок пока нет; есть гипотезы, требующие проверки или контекста.',
-    auditEvidenceQuestions: 'Требуют проверки и недостающего контекста',
+    auditReviewRejected: 'часть выводов модели не прошла проверку доказательств',
+    auditReviewIncomplete: 'не все решения удалось проверить',
+    checkCount: 'Проверок',
+    checkAvg: 'Средний балл',
+    checkLatest: 'Последняя оценка',
+    checkUnrated: 'Без оценки',
+    checkScored: 'С оценкой · {count}',
+    checkScope: 'Из всех проверок',
+    checkSelf: 'Включая самооценки',
+    checkScores: 'Оценки проверок',
+    studyHint: 'Пока нет занятий. Оценки проверок видны в разделе «Проверки».',
+    auditEvidenceQuestions: 'Неподтверждённые проблемы',
     auditEvidenceMain: 'Подтверждено по коду и воспроизведено',
     auditEvidenceCollapsed: 'Опровергнуто, ошибки ссылок, дубли и предложения',
-    auditEvidenceAttempts: 'Попыток: {attempts} · обработано: {processed} · осталось: {remaining} · вход: {chars} симв. · время: {seconds} с',
+    auditEvidenceAttempts: 'Запросов: {attempts} · ответов по гипотезам: {answered} · принято решений: {processed} · отклонено: {rejected} · без ответа: {remaining} · вход: {chars} симв. · время: {seconds} с',
     auditEvidenceTokens: 'Токены провайдера: {tokens}',
     auditEvidenceBuilt: 'Источник проверки: {mode}',
     auditEvidenceEmpty: 'Структурированных кандидатов в ответе не найдено. Это не означает, что ошибок нет.',
@@ -865,7 +876,7 @@ window.__ModuleLoader__.load({
         auditBatch: 'Batch {index} of {total}',
         auditRetry: 'Retrying batch {index} of {total} · attempt {attempt} of {maxAttempts}…',
         auditFilesInBatch: 'Batch files: {files}',
-        auditReportPhase: 'The model is writing the final report…',
+        auditReportPhase: 'Combining batch results…',
     auditReportSingle: 'The model is analyzing the files and writing the report…',
     auditVerifyLabel: 'Re-verify severe findings',
     auditVerifyCost: 'Up to 3 additional requests to the selected model; it may receive additional fragments of the already selected files.',
@@ -914,17 +925,28 @@ window.__ModuleLoader__.load({
     auditEvidenceReasonRefuteWeakReason: 'the counter-evidence is not connected to the claim or supporting lines',
     auditEvidenceReasonRefuteUnresolvedMissing: 'the claim still has an unresolved missing-data gap',
     auditEvidenceReasonConfirmChain: 'the claim is missing its condition, action or effect',
-    auditEvidenceReasonConfirmGrounding: 'the confirming lines are not connected to the claim',
+    auditEvidenceReasonConfirmGrounding: 'the cited code does not establish the claim',
     auditEvidenceReasonConfirmInvalid: 'confirmation references do not match the transmitted text',
     auditEvidenceReasonNotEnabled: 'additional re-verification is disabled',
     auditEvidenceReasonReviewConfirmed: 'confirmed by the review',
     auditEvidenceReasonReviewRefuted: 'refuted by the review',
     auditEvidenceReasonReviewMissing: 'the review response has no decision for this hypothesis',
     auditEvidenceNoneConfirmed: 'No confirmed severe findings yet; some hypotheses need checking or more context.',
-    auditEvidenceQuestions: 'Needs check and missing context',
+    auditReviewRejected: 'some decisions failed evidence checks',
+    auditReviewIncomplete: 'some decisions could not be verified',
+    checkCount: 'Checks',
+    checkAvg: 'Average score',
+    checkLatest: 'Latest score',
+    checkUnrated: 'Unrated',
+    checkScored: 'Rated · {count}',
+    checkScope: 'Across all checks',
+    checkSelf: 'Includes self-ratings',
+    checkScores: 'Check scores',
+    studyHint: 'No learning sessions yet. See Checks for review scores.',
+    auditEvidenceQuestions: 'Unconfirmed findings',
     auditEvidenceMain: 'Confirmed in code or by run',
     auditEvidenceCollapsed: 'Refuted, invalid references, duplicates and suggestions',
-    auditEvidenceAttempts: 'Attempts: {attempts} · processed: {processed} · remaining: {remaining} · input: {chars} chars · time: {seconds}s',
+    auditEvidenceAttempts: 'Requests: {attempts} · replies by finding: {answered} · usable: {processed} · rejected: {rejected} · unanswered: {remaining} · input: {chars} chars · time: {seconds}s',
     auditEvidenceTokens: 'Provider tokens: {tokens}',
     auditEvidenceBuilt: 'Verification source: {mode}',
     auditEvidenceEmpty: 'No structured candidates found in the response. This does not mean there are no errors.',
@@ -1443,7 +1465,7 @@ window.__ModuleLoader__.load({
         auditBatch: '第 {index}/{total} 批',
         auditRetry: '正在重试第 {index}/{total} 批 · 第 {attempt}/{maxAttempts} 次尝试…',
         auditFilesInBatch: '本批文件：{files}',
-        auditReportPhase: '模型正在撰写最终报告…',
+        auditReportPhase: '正在合并批次结果…',
     auditReportSingle: '模型正在分析文件并撰写报告…',
     auditVerifyLabel: '复核严重问题',
     auditVerifyCost: '最多向所选模型额外发送 3 个请求；它可能会收到已选文件的额外片段。',
@@ -1492,17 +1514,28 @@ window.__ModuleLoader__.load({
     auditEvidenceReasonRefuteWeakReason: '反证与论断或支持行无关联',
     auditEvidenceReasonRefuteUnresolvedMissing: '该论断仍有未解决的缺失数据缺口',
     auditEvidenceReasonConfirmChain: '论断缺少条件、动作或影响',
-    auditEvidenceReasonConfirmGrounding: '确认行与论断无关联',
+    auditEvidenceReasonConfirmGrounding: '引用的代码不足以证明该结论',
     auditEvidenceReasonConfirmInvalid: '确认引用与传输的文本不匹配',
     auditEvidenceReasonNotEnabled: '额外复核已禁用',
     auditEvidenceReasonReviewConfirmed: '经审查确认',
     auditEvidenceReasonReviewRefuted: '经审查驳回',
     auditEvidenceReasonReviewMissing: '审查响应未对此假设给出结论',
     auditEvidenceNoneConfirmed: '暂无已确认的严重问题；部分假设需要检查或更多上下文。',
-    auditEvidenceQuestions: '需要检查和缺少上下文',
+    auditReviewRejected: '部分结论未通过证据核验',
+    auditReviewIncomplete: '部分结论无法核验',
+    checkCount: '检查次数',
+    checkAvg: '平均分',
+    checkLatest: '最新评分',
+    checkUnrated: '未评分',
+    checkScored: '已评分 · {count}',
+    checkScope: '全部检查',
+    checkSelf: '含自评',
+    checkScores: '检查评分',
+    studyHint: '暂无学习记录。请在“检查”中查看评分。',
+    auditEvidenceQuestions: '未确认的问题',
     auditEvidenceMain: '已通过代码或运行确认',
     auditEvidenceCollapsed: '已驳回、无效引用、重复项和建议',
-    auditEvidenceAttempts: '尝试：{attempts} · 已处理：{processed} · 剩余：{remaining} · 输入：{chars} 字符 · 时间：{seconds} 秒',
+    auditEvidenceAttempts: '请求：{attempts} · 已回复：{answered} · 已采纳：{processed} · 未采纳：{rejected} · 未回复：{remaining} · 输入：{chars} 字符 · 时间：{seconds} 秒',
     auditEvidenceTokens: '提供商令牌：{tokens}',
     auditEvidenceBuilt: '验证来源：{mode}',
     auditEvidenceEmpty: '响应中未找到结构化候选。这并不意味着没有错误。',
@@ -1785,11 +1818,17 @@ window.__ModuleLoader__.load({
       .cm-chips-left{margin-top:6px;}
       .cm-chip{display:inline-flex;align-items:center;max-width:100%;padding:2px 8px;border-radius:6px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .cm-chip-warn{color:var(--cm-text-warn);white-space:normal;overflow-wrap:anywhere;}
-      .cm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:14px 6px;margin-bottom:14px;border-radius:12px;}
-      .cm-metric{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 16px;border-left:1px solid var(--dsw-alias-border-l1);}
-      .cm-metric:first-child{border-left:0;}
+      .cm-root{--cm-check-accent:color-mix(in srgb,#5280ec 70%,var(--dsw-alias-label-primary));}
+      .cm-shell{container:cm-panel / inline-size;}
+      .cm-check-grid{margin-bottom:14px;grid-template-columns:minmax(0,1.25fr) minmax(410px,1fr);}
+      .cm-check-grid .cm-checks{margin:0;}
+      .cm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px;}
+      .cm-metric{--accent:var(--dsw-alias-brand-primary);display:flex;flex-direction:column;gap:4px;min-width:0;padding:15px 18px;border:1px solid var(--dsw-alias-border-l1);border-top:2px solid var(--accent);border-radius:12px;background:var(--dsw-alias-bg-layer-1);background-image:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 80%);}
+      .cm-metric:nth-child(2){--accent:var(--cm-check-accent);}
+      .cm-metric:nth-child(3){--accent:var(--cm-text-success);}
+      .cm-metric:nth-child(4){--accent:var(--cm-text-warn,#d69735);}
       .cm-metric-label{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-      .cm-metric-value{margin-top:2px;font-size:20px;line-height:1.15;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+      .cm-metric-value{margin-top:2px;font-size:26px;line-height:1.15;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;}
       .cm-metric-unit{font-size:11px;font-weight:500;color:var(--dsw-alias-label-secondary);margin-left:4px;letter-spacing:0;}
       .cm-metric-note{font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .cm-view-tabs{margin-bottom:14px;}
@@ -1798,7 +1837,8 @@ window.__ModuleLoader__.load({
       .cm-tone-mentor{color:var(--dsw-alias-brand-primary);}
       .cm-tone-learner{color:var(--cm-text-success);}
       .cm-tone-due{color:var(--cm-text-warn);}
-      .cm-grid{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(280px,1fr);gap:14px;align-items:start;}
+      .cm-grid{display:grid;gap:14px;align-items:start;}
+      .cm-grid:where(:not(.cm-check-grid)){display:grid;grid-template-columns:minmax(0,1.58fr) minmax(280px,1fr);gap:14px;align-items:start;}
       .cm-col{display:flex;flex-direction:column;gap:14px;min-width:0;}
       .cm-chart{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:14px;padding:16px 20px 10px;min-width:0;}
       .cm-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
@@ -1808,12 +1848,13 @@ window.__ModuleLoader__.load({
       .cm-legend-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
       .cm-legend-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
       .cm-chart-hover{min-height:18px;margin-top:9px;font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+      .cm-check-grid .cm-chart-hover{white-space:normal;overflow-wrap:anywhere;height:3em;overflow:auto;}
       .cm-chart-hover strong{color:var(--dsw-alias-label-primary);font-weight:600;}
       .cm-chart-svg{display:block;width:100%;height:auto;margin-top:2px;overflow:visible;}
       .cm-chart-svg text{font-family:inherit;}
       .cm-axis-text{fill:var(--dsw-alias-label-secondary);font-size:12px;font-variant-numeric:tabular-nums;}
       .cm-hit:focus{outline:none;stroke:var(--dsw-alias-brand-primary);stroke-width:2;}
-      @media (max-width:1100px){.cm-xlabel:nth-child(even){display:none;}}
+      @media (max-width:1100px){.cm-xlabel:nth-child(even){display:none;}.cm-check-grid .cm-xlabel{display:block;}}
       .cm-unrated-list{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none;}
       .cm-unrated-list li{padding:6px 8px;border-radius:6px;font-size:12px;overflow-wrap:anywhere;}
       .cm-unrated-list li:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);}
@@ -1890,8 +1931,6 @@ window.__ModuleLoader__.load({
       @media (max-width:780px){
         .cm-shell{padding:16px 14px 32px;}
         .cm-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px;}
-        .cm-metric:nth-child(3){border-left:0;padding-left:0;}
-        .cm-metric{padding:0 12px;}
         .cm-next{flex-direction:column;align-items:stretch;}
         .cm-next-actions{flex-direction:row;flex-wrap:wrap;}
         .cm-recent-row{grid-template-columns:minmax(0,1fr) auto;}
@@ -1900,7 +1939,6 @@ window.__ModuleLoader__.load({
       }
       @media (max-width:520px){
         .cm-metrics{grid-template-columns:1fr;row-gap:12px;}
-        .cm-metric{border-left:0;padding:0 12px;}
         .cm-recent-row{grid-template-columns:1fr;}
         .cm-scores{justify-content:flex-start;text-align:left;}
         .cm-score{align-items:flex-start;}
@@ -2120,7 +2158,7 @@ window.__ModuleLoader__.load({
       .cm-md-path{font-size:.94em;color:var(--dsw-alias-label-secondary);user-select:all;overflow-wrap:anywhere;}
       .cm-md-code{font:11.5px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;padding:1px 4px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);overflow-wrap:anywhere;}
       .cm-md-link{color:var(--dsw-alias-brand-primary);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;}
-      .cm-md-pre{margin:2px 0;padding:9px 11px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);font:11.5px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:pre;overflow:auto;}
+      .cm-md-pre{margin:2px 0;padding:9px 11px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);font:11.5px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;}
       .cm-md-table-wrap{margin:2px 0;overflow-x:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-2);}
       .cm-md-table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.45;}
       .cm-md-table th,.cm-md-table td{padding:6px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--dsw-alias-border-l1);overflow-wrap:anywhere;min-width:60px;}
@@ -2284,6 +2322,19 @@ window.__ModuleLoader__.load({
       .cm-quality-recent summary{cursor:pointer;padding:6px 0;}
       .cm-quality-author-row{justify-content:flex-start;gap:8px 18px;}
       .cm-quality-author-name{flex:0 1 180px;}
+      @container cm-panel (max-width:940px){
+        .cm-check-grid{grid-template-columns:minmax(0,1fr);}
+        .cm-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
+      }
+      @container cm-panel (max-width:560px){
+        .cm-metric{padding:12px;}
+        .cm-metric-label,.cm-metric-note{white-space:normal;overflow-wrap:anywhere;}
+        .cm-metric-value{font-size:21px;}
+        .cm-check-row{grid-template-columns:minmax(0,1fr);}
+      }
+      @container cm-panel (max-width:300px){
+        .cm-metrics{grid-template-columns:minmax(0,1fr);}
+      }
       .cm-grid.cm-grid-compact{grid-template-columns:minmax(0,1fr);}
       .cm-grid-compact>.cm-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));align-items:start;}
       .cm-study-empty{padding:5px 16px;}
@@ -2675,7 +2726,7 @@ window.__ModuleLoader__.load({
           skipping = start[1];
           continue;
         }
-        if (/^\s*<!--\s*code-mentor-(?:audit|section):.*-->\s*$/.test(line)) {
+        if (/^\s*<!--\s*code-mentor-(?:audit|section|evidence):[^\r\n]*-->\s*$/.test(line)) {
           if (keepSections && /^\s*<!--\s*code-mentor-section:/.test(line)) out.push(line);
           continue;
         }
@@ -2954,7 +3005,7 @@ window.__ModuleLoader__.load({
 
     const EVIDENCE_SEVERITY_VALUES = new Set(['critical', 'major', 'minor', 'suggestion']);
     const EVIDENCE_STATUS_VALUES = new Set([
-      'verified_code', 'reproduced', 'needs_check', 'missing_context', 'refuted', 'invalid_evidence',
+      'verified_code', 'reproduced', 'needs_check', 'missing_context', 'refuted', 'invalid_evidence', 'suggestion',
     ]);
 
     const evidenceIsRecord = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -2994,7 +3045,10 @@ window.__ModuleLoader__.load({
       const snapshotFiles = new Map(evidence.snapshot.files.map(file => [file.path, file]));
       const validRef = (ref, options = {}) => {
         if (!evidenceIsRecord(ref)) return false;
-        if (options.requested && ref.pathHidden === true) {
+        if (options.requested) {
+          const line = n => n === null || (Number.isInteger(n) && n >= 1);
+          if (!line(ref.from) || !line(ref.to) || (ref.to !== null && ref.from !== null && ref.to < ref.from)) return false;
+          if (ref.pathHidden !== true) return !ref.pathHash && snapshotFiles.has(ref.path);
           if (ref.path !== undefined && ref.path !== '') return false;
           if (ref.pathHash !== undefined && !/^[0-9a-f]{16}$/.test(String(ref.pathHash))) return false;
           return true;
@@ -3015,6 +3069,7 @@ window.__ModuleLoader__.load({
         if (typeof item.id !== 'string' || !/^C(0|[1-9][0-9]*)$/.test(item.id) || ids.has(item.id)) return false;
         ids.add(item.id);
         if (!EVIDENCE_SEVERITY_VALUES.has(item.severity) || !EVIDENCE_STATUS_VALUES.has(item.status)) return false;
+        if (item.status === 'suggestion' && item.severity !== 'suggestion') return false;
         if (!evidenceText(item.claim)) return false;
         for (const key of ['evidence', 'requested', 'problems', 'reviewRefs']) {
           if (key in item && !Array.isArray(item[key])) return false;
@@ -3024,7 +3079,6 @@ window.__ModuleLoader__.load({
         }
         for (const ref of item.requested || []) {
           if (!validRef(ref, { requested: true })) return false;
-          if (ref.pathHidden !== true && !validRef(ref, { verified: false })) return false;
         }
         for (const problem of item.problems || []) {
           if (!evidenceIsRecord(problem)) return false;
@@ -3063,6 +3117,7 @@ window.__ModuleLoader__.load({
       if (!evidenceNonNegativeInt(evidence.verifiedSevere) || evidence.verifiedSevere !== verifiedSevere) return false;
       if (!evidenceIsRecord(evidence.counts)) return false;
       for (const status of EVIDENCE_STATUS_VALUES) {
+        if (status === 'suggestion' && !(status in evidence.counts) && !statusCounts.has(status)) continue;
         if (!evidenceNonNegativeInt(evidence.counts[status])) return false;
         if (evidence.counts[status] !== (statusCounts.get(status) || 0)) return false;
       }
@@ -3316,7 +3371,7 @@ window.__ModuleLoader__.load({
           h('p', { className: 'cm-evidence-claim' }, item.claim || ''),
           shownPath
             ? h('p', { className: 'cm-evidence-meta' },
-                `${t('auditEvidenceLocation')}: ${shownPath}:${shownRef.from}–${shownRef.to}${(primary.batch || item.batch) ? fill(t('auditEvidenceBatch'), { batch: fmt(primary.batch || item.batch) }) : ''}`)
+                `${t('auditEvidenceLocation')}: ${shownPath}:${shownRef.from ?? '?'}–${shownRef.to ?? '?'}${(primary.batch || item.batch) ? fill(t('auditEvidenceBatch'), { batch: fmt(primary.batch || item.batch) }) : ''}`)
             : null,
           item.precondition ? h('p', { className: 'cm-evidence-meta' }, `${t('auditEvidenceCondition')}: ${item.precondition}`) : null,
           item.action ? h('p', { className: 'cm-evidence-meta' }, `${t('auditEvidenceAction')}: ${item.action}`) : null,
@@ -3369,7 +3424,7 @@ window.__ModuleLoader__.load({
           verified: fmt(verified),
         })),
         verification.status === 'partial'
-          ? h('p', { className: 'cm-note cm-audit-warn', role: 'status' }, fill(t('auditEvidencePartial'), { reason: skippedReasonText || t('auditVerifySkipped') }))
+          ? h('p', { className: 'cm-note cm-audit-warn', role: 'status' }, fill(t('auditEvidencePartial'), { reason: skippedReasonText || t(verification.rejected ? 'auditReviewRejected' : 'auditReviewIncomplete') }))
           : null,
         verified === 0 && questions.length > 0
           ? h('p', { className: 'cm-note cm-audit-warn', role: 'status' }, t('auditEvidenceNoneConfirmed'))
@@ -3383,8 +3438,10 @@ window.__ModuleLoader__.load({
               ' · ',
               fill(t('auditEvidenceAttempts'), {
                 attempts: fmt(verification.attempts),
+                answered: fmt(verification.answered ?? verification.processed),
+                rejected: fmt(verification.rejected),
                 processed: fmt(verification.processed),
-                remaining: fmt(verification.remaining),
+                remaining: fmt(verification.unanswered ?? verification.remaining),
                 chars: fmt(verification.inputChars),
                 seconds: String(Math.round((Number(verification.elapsedMs) || 0) / 100) / 10),
               }),
@@ -3436,7 +3493,7 @@ window.__ModuleLoader__.load({
     }
 
     function AuditDocumentView({
-      text, sourceLabel, projectLabel, timeLabel, fileCount, onRate, anchorPrefix, t, formatCount, trustedFiles, emptyEvidence,
+      text, sourceLabel, projectLabel, timeLabel, fileCount, onRate, anchorPrefix, t, formatCount, trustedFiles, emptyEvidence, cardsShown,
     }) {
       const [showFiles, setShowFiles] = useState(false);
       const filesTriggerRef = useRef(null);
@@ -3455,7 +3512,7 @@ window.__ModuleLoader__.load({
           else setTimeout(focusTrigger, 0);
         }
       };
-      const doc = parseAuditDocument(text);
+      const doc = parseAuditDocument(cardsShown ? '' : text);
       if (emptyEvidence) doc.findingsIndex = -1;
       const scrollToFindings = () => {
         try {
@@ -3559,7 +3616,7 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'cm-audit-doc-intro' }, h(ReportView, { text: doc.intro }))
           : null,
         otherIndexes.map(index => renderSection(doc.sections[index], index)),
-        doc.sections.length === 0 && !doc.intro
+        !cardsShown && doc.sections.length === 0 && !doc.intro
           ? h(ReportView, { text })
           : null
       );
@@ -3956,7 +4013,9 @@ window.__ModuleLoader__.load({
       };
     }
 
-    function officialAuditExport(markdown) {
+    function officialAuditExport(markdown, evidenceMarkdown) {
+      // Validated snapshots are authoritative even if the Markdown body was edited.
+      if (evidenceMarkdown) return stripServiceMarkers(evidenceMarkdown).trim();
       const rawMarkdown = String(markdown ?? '').replace(/\r\n/g, '\n');
       const parsed = parseAuditDocument(rawMarkdown);
       const hasSectionMarkers = parsed.typed;
@@ -4117,13 +4176,21 @@ window.__ModuleLoader__.load({
       return h('svg', common, ...(paths[name] || []));
     }
 
-    function Chart({ trend, t, formatDate, formatDateTime, formatScore, projectLabel }) {
+    function Chart({ trend, checks = false, t, formatDate, formatDateTime, formatScore, projectLabel }) {
       const [hover, setHover] = useState(null);
       useEffect(() => {
         setHover(null);
       }, [trend]);
-      const W = 700;
-      const H = 250;
+      const chartElement = useRef(null);
+      const [width, setWidth] = useState(700);
+      useEffect(() => {
+        if (!checks || !chartElement.current || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))));
+        observer.observe(chartElement.current);
+        return () => observer.disconnect();
+      }, [checks]);
+      const W = width;
+      const H = checks ? Math.min(250, Math.max(180, W * 0.4)) : 250;
       const L = 32;
       const R = 16;
       const T = 14;
@@ -4134,7 +4201,7 @@ window.__ModuleLoader__.load({
       const xFor = index => (count <= 1 ? L + plotW / 2 : L + (index / (count - 1)) * plotW);
       const yFor = value => T + (1 - value / 10) * plotH;
       const series = [
-        { key: 'mentor', color: 'var(--dsw-alias-brand-primary)', label: t('legendMentor'), values: trend.map(point => point.mentor) },
+        { key: 'mentor', color: checks ? 'var(--cm-check-accent)' : 'var(--dsw-alias-brand-primary)', label: checks ? t('checkScores') : t('legendMentor'), values: trend.map(point => point.mentor) },
         { key: 'learner', color: 'var(--cm-text-success)', label: t('legendLearner'), values: trend.map(point => point.learner) },
       ].filter(item => item.values.some(value => value !== null && value !== undefined));
       const hasPoints = series.length > 0;
@@ -4159,21 +4226,22 @@ window.__ModuleLoader__.load({
         ? t('noScoreShort')
         : formatScore(value));
       const timeLabel = point => formatDateTime(point.ts || point.date);
-      const pointLabel = point => `${timeLabel(point)} · ${projectLabel ? projectLabel(point.project) : point.project} · ${point.topic} · ${t('legendMentor')} ${scoreText(point.mentor)} · ${t('legendLearner')} ${scoreText(point.learner)}`;
+      const pointLabel = point => checks
+        ? [scoreText(point.mentor), point.source, timeLabel(point), projectLabel(point.project), point.topic].filter(Boolean).join(' · ') : `${timeLabel(point)} · ${projectLabel ? projectLabel(point.project) : point.project} · ${point.topic} · ${t('legendMentor')} ${scoreText(point.mentor)} · ${t('legendLearner')} ${scoreText(point.learner)}`;
       const ticks = [0, 2, 4, 6, 8, 10];
-      const xLabelStep = count <= 4 ? 1 : 2;
+      const xLabelStep = checks && W < 480 ? Math.max(1, count - 1) : count <= 4 ? 1 : 2;
       const dates = trend.map(point => formatDate(point.date));
       const tickLabel = index => {
         const date = dates[index];
         return dates.indexOf(date) === dates.lastIndexOf(date) ? date : date + ' · №' + (index + 1);
       };
-      return h('div', { className: 'cm-chart' },
+      return h('div', { className: 'cm-chart', ref: chartElement },
         h('div', { className: 'cm-chart-head' },
           h('div', null,
-            h('h2', { className: 'cm-h2' }, t('chartTitle')),
+            h('h2', { className: 'cm-h2' }, t(checks ? 'checkScores' : 'chartTitle')),
             h('p', { className: 'cm-sub' }, t('chartSubtitle'))
           ),
-          h('div', { className: 'cm-legend' }, series.map(item =>
+          !checks && h('div', { className: 'cm-legend' }, series.map(item =>
             h('span', { key: item.key, className: 'cm-legend-item' },
               h('span', { className: 'cm-legend-dot', style: { background: item.color } }),
               item.label
@@ -4187,7 +4255,7 @@ window.__ModuleLoader__.load({
         ),
         !hasPoints
           ? h(React.Fragment, null,
-              h('div', { className: 'cm-chart-empty' }, t('chartEmpty')),
+              h('div', { className: 'cm-chart-empty' }, t(!checks && !trend.length ? 'studyHint' : 'chartEmpty')),
               trend.length > 0 ? h('ul', { className: 'cm-unrated-list' },
                 trend.map((point, index) => {
                   const label = pointLabel(point);
@@ -4199,7 +4267,7 @@ window.__ModuleLoader__.load({
                 })
               ) : null
             )
-          : h('svg', { className: 'cm-chart-svg', viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': t('chartTitle') },
+          : h('svg', { className: 'cm-chart-svg', viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': t(checks ? 'checkScores' : 'chartTitle') },
               h('g', { key: 'grid' },
                 ticks.map(tick => {
                   const y = yFor(tick);
@@ -6190,6 +6258,7 @@ window.__ModuleLoader__.load({
               setViewed({
                 ...audit,
                 text: payload.text,
+                evidenceMarkdown: payload.evidenceMarkdown,
                 version: typeof payload.version === 'string' ? payload.version : '',
                 documentVersion: typeof payload.documentVersion === 'string' ? payload.documentVersion : '',
                 linkStatus: payload.linkStatus || audit.linkStatus || '',
@@ -7916,6 +7985,7 @@ window.__ModuleLoader__.load({
                       formatCount: formatInt,
                       fileCount: metaCount,
                       trustedFiles: metaFiles,
+                      cardsShown: savedInvalid || Boolean(savedEvidence),
                       emptyEvidence: savedInvalid || Boolean(savedEvidence && !savedEvidence.items.length),
                       onRate: blocked ? undefined : focusRating,
                       anchorPrefix: 'saved',
@@ -7959,11 +8029,11 @@ window.__ModuleLoader__.load({
                     })
                   : null,
                 h('div', { className: 'cm-result-actions' },
-                  report.trim()
+                  report.trim() && !savedInvalid
                     ? h('button', {
                         type: 'button',
                         className: 'cm-btn cm-btn-primary',
-                        onClick: () => copyReport(officialAuditExport(report)),
+                        onClick: () => copyReport(officialAuditExport(report, saved.evidenceMarkdown)),
                       }, h(Icon, { name: 'copy', size: 13 }), t('auditCopy'))
                     : null,
                   chatButton()
@@ -8241,6 +8311,7 @@ window.__ModuleLoader__.load({
                       formatCount: formatInt,
                       fileCount: metaCount,
                       trustedFiles: metaFiles,
+                      cardsShown: Boolean(evidence),
                       emptyEvidence: Boolean(evidence && !evidence.items.length),
                       onRate: canRate ? focusRating : undefined,
                       anchorPrefix: 'fresh',
@@ -8771,7 +8842,7 @@ window.__ModuleLoader__.load({
             );
           };
 
-          const renderKpis = learning => {
+          const renderKpis = (learning, forChecks = false) => {
             const mentors = learning.filter(row => Number.isFinite(row.mentor));
             const averages = data.learningAverages || {};
             const learningDue = Array.isArray(data.due)
@@ -8792,7 +8863,17 @@ window.__ModuleLoader__.load({
               ),
               h('span', { className: 'cm-metric-note' }, note)
             );
-            return h('section', { className: 'cm-card cm-metrics', 'aria-label': t('metricsLabel') },
+            if (forChecks) {
+              const average = mentors.length ? mentors.reduce((sum, row) => sum + row.mentor, 0) / mentors.length : null;
+              return h('section', { className: 'cm-metrics', 'aria-label': t('metricsLabel') },
+                metric('total', t('checkCount'), formatInt(learning.length), '', t('kpiSessionsNote')),
+                metric('average', t('checkAvg'), formatAvg(average), mentors.length ? '/10' : '', mentors.some(row => row.ratingSource === 'self') ? t('checkSelf') : fill(t('checkScored'), { count: formatInt(mentors.length) })),
+                metric('latest', t('checkLatest'), mentors.length ? formatScore(mentors[0].mentor) : '—', mentors.length ? '/10' : '',
+                  mentors.length ? formatDateTime(mentors[0].ts) : t('chartEmpty')),
+                metric('unrated', t('checkUnrated'), formatInt(learning.length - mentors.length), '', t('checkScope'))
+              );
+            }
+            return h('section', { className: 'cm-metrics', 'aria-label': t('metricsLabel') },
               metric('sessions', t('kpiSessions'), String(learning.length), '', t('kpiSessionsNote'), ''),
               metric('mentor', t('kpiMentor'), formatAvg(averages.mentor), averages.mentor == null ? '' : '/10',
                 fill(t('kpiMentorScored'), {
@@ -9120,7 +9201,18 @@ window.__ModuleLoader__.load({
             );
             const checksView = h(React.Fragment, null,
               nextIsCode && data.next.reason === 'limitations' ? renderNext() : null,
-              renderChecks(checks),
+              checks.length ? renderKpis(checks, true) : null,
+              checks.length ? h('div', { className: 'cm-grid cm-check-grid' },
+                h(Chart, {
+                  checks: true,
+                  trend: checks.slice(0, 7).reverse().map(row => ({
+                    ...row, learner: null, source: ratingSourceText(row.ratingSource), date: String(row.ts || '').slice(0, 10),
+                  })),
+                  t, formatDate, formatDateTime, formatScore,
+                  projectLabel: value => projectName(value, t),
+                }),
+                renderChecks(checks)
+              ) : renderChecks(checks),
               renderQuality()
             );
             const learningView = h(React.Fragment, null,
@@ -9136,7 +9228,7 @@ window.__ModuleLoader__.load({
                     formatScore,
                     projectLabel: value => projectName(value, t),
                   }),
-                  renderRecent(learning)
+                  learning.length ? renderRecent(learning) : null
                   ),
                   studyEmpty
                     ? h('details', { className: 'cm-card cm-study-empty' },

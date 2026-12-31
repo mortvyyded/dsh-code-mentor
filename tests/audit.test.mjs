@@ -9,7 +9,6 @@ import {
   buildBatchUserMessage,
   buildCoverageText,
   buildSingleAuditUserMessage,
-  buildSynthesisUserMessage,
   computeAuditLimits,
   coverageFromBatches,
   packAuditFiles,
@@ -124,7 +123,7 @@ test('coverage text counts unique files and sections separately and marks partia
   assert.doesNotMatch(dirs, /Выбраны все найденные файлы проекта/);
 });
 
-test('promptFits rejects a synthesis prompt that exceeds the context window', () => {
+test('promptFits rejects a prompt that exceeds the context window', () => {
   const ok = promptFits('system', 'user', 32000);
   assert.equal(ok.fits, true);
   assert.equal(ok.budget, (32000 - 8000) * 3);
@@ -190,12 +189,11 @@ test('audit prompts embed the code as data, the focus and coverage warnings', ()
   });
   assert.match(single, /Выбраны|Не выбрано/);
   assert.match(buildAuditSystemPrompt({ projectName: 'MailHub' }), /Аудит проекта «MailHub»/);
-  assert.match(buildAuditSystemPrompt({ synthesis: true, projectName: 'MailHub' }), /собираешь из них единый/);
-  const synthesis = buildSynthesisUserMessage({
-    projectName: 'MailHub', focus: '', coverage, totalProjectFiles: 3, batchReports: ['отчёт 1', 'отчёт 2'],
-  });
-  assert.match(synthesis, /ОТЧЁТ ПО ПАКЕТУ 1 ИЗ 2/);
-  assert.match(synthesis, /отчёт 2/);
+  for (const prompt of [buildBatchSystemPrompt(), buildAuditSystemPrompt()]) {
+    assert.match(prompt, /только один служебный блок/);
+    assert.equal(prompt.split('code-mentor-candidates:start').length, 2);
+    assert.doesNotMatch(prompt, /## Вердикт/);
+  }
 });
 
 test('parseProjectsMarkdown and loadProjects accept only absolute paths from the table', async () => {
@@ -322,4 +320,14 @@ test('audit selection finds file names that differ only by leading spaces', asyn
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('English audit instructions contain only English labels and preserve literal source', () => {
+  const batch = { index: 1, total: 1, files: ['a.js'], sections: [{path: 'a.js', startLine: 1, endLine: 1, text: '1| return x'}] };
+  const input = { projectName: 'Demo', locale: 'en', focus: '', batch, totalProjectFiles: 1 };
+  for (const message of [buildAuditSystemPrompt(input), buildBatchSystemPrompt('en'),
+    buildSingleAuditUserMessage(input), buildBatchUserMessage(input, 'en')]) {
+    assert.doesNotMatch(message, /[а-яё]/i);
+  }
+  assert.match(buildSingleAuditUserMessage(input), /1\| return x/);
 });

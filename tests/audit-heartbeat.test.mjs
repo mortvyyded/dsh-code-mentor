@@ -68,7 +68,7 @@ for (const outcome of ['complete', 'disconnect']) {
       if (outcome === 'complete') {
         assert.equal(events.at(-1).type, 'done');
         assert.ok(events.at(-1).saved.reportPath);
-        assert.equal(calls, events[0].totalBatches + 1);
+        assert.equal(calls, events[0].totalBatches);
       } else {
         assert.equal(calls, 1);
         assert.ok(!events.some(e => e.type === 'done'));

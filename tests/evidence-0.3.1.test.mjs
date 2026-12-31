@@ -126,7 +126,8 @@ test('E02/E04: пустой список честно отличим, а дан�
     return !inFence && (/^## Вердикт/.test(line) || /^## CRITICAL/.test(line) || /^### CRITICAL FAKE/.test(line));
   });
   assert.deepEqual(badHeadings, []);
-  assert.match(text, /```text\n[\s\S]*## Вердикт\nCRITICAL FALSE_VERDICT[\s\S]*```/);
+  assert.match(text, /Тезис ## Вердикт CRITICAL FALSE\\_VERDICT/);
+  assert.doesNotMatch(text, /^## Вердикт|^CRITICAL FALSE/m);
 });
 
 test('E05: ссылка из чужого пакета не считается доказательством своей гипотезы', () => {

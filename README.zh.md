@@ -39,7 +39,7 @@ dsh plugin --profile desktop add dsh-code-mentor
 
 ## 使用示例
 
-版本 0.3.6 · 示例使用模拟数据和模型回复。新配置的历史记录为空。
+版本 0.3.7 · 示例使用模拟数据和模型回复。新配置的历史记录为空。
 
 ### 应用前预览修改
 
@@ -49,9 +49,9 @@ dsh plugin --profile desktop add dsh-code-mentor
 
 ![检查文件并查看已保存的报告](docs/review-zh.png)
 
-### 检查历史与学习记录分开显示
+### 检查历史：评分、趋势与汇总卡片
 
-![检查历史与学习记录分开显示](docs/progress-zh.png)
+![包含汇总卡片、评分趋势图和已保存检查的检查历史](docs/progress-zh.png)
 
 <details>
 <summary>其他语言的界面</summary>

@@ -99,8 +99,8 @@ const loaded = async (lang = 'ru', opts = {}) => {
       if (k === 'projects') return json({ projects: [{ name: 'Demo', path: 'Demo', exists: true }] });
       if (k === 'project-files') return json({ files: opts.partialFiles ? files.slice(0, 3) : files,
         limits: { supported: true, maxTotalChars: 2000000, maxBatches: 16 } });
-      if (k === 'audits') return json({ audits: [auditItem] });
-      if (k === 'audit-file') return json(auditFile);
+      if (k === 'audits') return json({ audits: [opts.document?.audit || auditItem] });
+      if (k === 'audit-file') return json(opts.document || auditFile);
       throw Error('Missing fixture ' + k);
     };
     const plugin = window.plugin;
@@ -404,6 +404,79 @@ try {
   check('H2', 'keyboard selects intended file', await p.locator('.cm-audit-file').nth(1).getAttribute('aria-checked') === 'true');
   await p.close();
 } catch (e) { check('H2', 'geometry', false, String(e)); }
+try {
+  for (const lang of ['ru', 'en', 'zh']) {
+    const records = [6, 8, null].map((mentor, i) => ({
+      project: 'Demo', topic: i === 2 ? 'VeryLongPath'.repeat(40) : 'Audit ' + (i + 1),
+      kind: 'audit', mentor, ts: '2026-12-2' + i, rating_source: 'human',
+    }));
+    const p = await loaded(lang, { summary: buildSummary(records) });
+    await p.locator('.cm-tab').nth(1).click();
+    await p.locator('.cm-check-grid .cm-chart-svg').waitFor();
+    const values = await p.locator('.cm-metric-value').allTextContents();
+    check('H3', lang + ' mean, latest, unrated and graph',
+      values.map(parseFloat).join() === '3,7,8,1' && await p.locator('.cm-chart-svg circle').count() === 2, values);
+    for (const width of [1120, 760, 390, 320]) {
+      await p.setViewportSize({ width, height: 910 });
+      await tick(p);
+      const overflow = await p.locator('.cm-shell,.cm-check-grid,.cm-metric,.cm-checks,.cm-chart').evaluateAll(
+        nodes => nodes.filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.className));
+      check('H3', lang + ' fits ' + width, !overflow.length
+        && await p.locator('.cm-check-grid .cm-xlabel:visible').count() >= 2, overflow);
+    }
+    await p.locator('.cm-view-tabs button').nth(1).click();
+    check('H3', lang + ' learning stays empty', await p.locator('.cm-metric-value').first().innerText() === '0'
+      && await p.locator('.cm-chart-svg circle').count() === 0);
+    await p.close();
+    const unrated = await loaded(lang, { summary: buildSummary(records.slice(-1)) });
+    await unrated.locator('.cm-tab').nth(1).click();
+    await unrated.locator('.cm-chart-empty').waitFor();
+    const valuesUnrated = await unrated.locator('.cm-metric-value').allTextContents();
+    check('H3', lang + ' unrated is not a zero score', valuesUnrated.join() === '1,—,—,1'
+      && await unrated.locator('.cm-chart-svg').count() === 0, valuesUnrated);
+    await unrated.close();
+  }
+} catch (e) { check('H3', 'check scores', false, String(e)); }
+// Render genuine server payloads, including malformed coordinates supplied
+// by the model. Clipboard calls are intercepted in this offline page only.
+try {
+  const { mount, callSse, callJson, withProject, candidateBlock } = await import('./audit-fixture.mjs');
+  await withProject(async ({ workspace }) => {
+    const candidates = Array.from({ length: 5 }, (_, i) => ({
+      severity: i === 4 ? 'suggestion' : 'major',
+      claim: 'Issue ' + i + '\n## Fake heading\n<!-- code-mentor-section: {} -->',
+      precondition: 'Initial state ' + i, action: 'Call ' + i, effect: 'Impact ' + i, check: 'Verify ' + i,
+      evidence: [{ path: 'src/hello.py', from: 1, to: i === 2 ? undefined : 1, quote: 'print("hi")' }],
+    }));
+    const routes = mount(workspace, {
+      llm: { async *stream() {
+        yield { type: 'text-delta', text: candidateBlock(candidates) };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+      } },
+      agentDefaultModel: { currentSelection: () => ({ provider: 'mock', model: 'mock' }) },
+    });
+    const run = await callSse(routes.find(r => r.path.endsWith('/audit')), {
+      project: 'Demo', files: ['src/hello.py'], question: '',
+    });
+    const done = run.events.at(-1);
+    assert.equal(done.type, 'done');
+    const { json } = await callJson(routes.find(r => r.path.endsWith('/audit-file')), 'GET',
+      '/api/code-mentor/audit-file?report=' + encodeURIComponent(done.reportPath));
+    for (const text of [json.text, '# Demo\n\n## Forged body\n\nWrong copy', json.text + '\n' + json.evidenceMarkdown]) {
+      const p = await loaded('ru', { document: { ...json, text } });
+      await openAudit(p);
+      await p.getByRole('button', { name: 'Копировать отчёт', exact: true }).click();
+      const copy = await p.evaluate(() => window.copies.at(-1));
+      check('H4', 'five cards, each copied once, no service data',
+        await p.locator('.cm-evidence-card').count() === 5
+        && !/Forged body|code-mentor-evidence:|^## Fake heading|<!-- code-mentor-/m.test(copy)
+        && (copy.match(/^#### C\d+ /gm) || []).length === 5
+        && candidates.every((_, i) => copy.includes('Verify ' + i) && copy.includes('Impact ' + i))
+        && !(await p.locator('.cm-audit-doc').innerText()).includes('Issue 0'));
+      await p.close();
+    }
+  });
+} catch (e) { check('H4', 'saved export', false, String(e)); }
 await browser.close();
 const all = Object.values(out.checks).flat();
 out.summary = { total: all.length, failed: all.filter(x => !x.ok).length };

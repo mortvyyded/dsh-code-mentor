@@ -266,7 +266,7 @@ test('project audit retries a transient batch failure once and logs safe diagnos
       project: 'Demo', files: ['src/a.py', 'src/b.py'], question: '',
     });
     assert.equal(audit.status, 200);
-    assert.ok(calls.length >= 4, `expected at least two batch attempts and a synthesis call, got ${calls.length}`);
+    assert.equal(calls.length, audit.events[0].totalBatches + 1);
     const retry = audit.events.find(event => event.type === 'progress' && event.phase === 'retry');
     assert.ok(retry, 'retry progress event expected');
     assert.equal(retry.attempt, 2);
@@ -497,12 +497,13 @@ test('project audit sends review context and accepts a confirmed candidate only 
     assert.equal(item.reviewReason, 'Ветка ammo <= 0 увеличивает shots');
     assert.equal(item.reviewRefs[0].path, 'src/hello.py');
     assert.match(done.finalReport, /Подтверждено по коду/);
-    assert.match(done.finalReport, /Исправление:\n\n```text\nИсключить вызов/);
+    assert.match(done.finalReport, /- \*\*Исправление:\*\* Исключить вызов/);
+    assert.match(done.finalReport, /Цитата перепроверки: \x60src\/hello\.py:\d+–\d+\x60/);
     assert.match(done.finalReport, /токенов провайдера: 10/);
   });
 });
 
-function multiBatchEvidenceLlm({ onReview, onReviewAfter, synthesisText } = {}) {
+function multiBatchEvidenceLlm({ onReview, onReviewAfter, batchProse } = {}) {
   const calls = [];
   const reviewCalls = [];
   const llm = {
@@ -526,12 +527,6 @@ function multiBatchEvidenceLlm({ onReview, onReviewAfter, synthesisText } = {}) 
           if (typeof onReview === 'function') onReview({ reviewCalls, options, text });
           yield { type: 'text-delta', index: 0, text: reviewBlock(reviews) };
           if (typeof onReviewAfter === 'function') onReviewAfter({ reviewCalls, options, text });
-        } else if (options.system.includes('собираешь из них единый итоговый отчёт')) {
-          yield {
-            type: 'text-delta',
-            index: 0,
-            text: synthesisText || `# Итог\n\nКратко о проблемах.\n\n${candidateBlock([])}`,
-          };
         } else {
           const ref = firstSectionRef(text);
           const number = batchNumber(text);
@@ -546,7 +541,7 @@ function multiBatchEvidenceLlm({ onReview, onReviewAfter, synthesisText } = {}) 
           yield {
             type: 'text-delta',
             index: 0,
-            text: `Краткая сводка пакета ${number}.\n\n${candidateBlock([candidate])}`,
+            text: (batchProse || '') + `Краткая сводка пакета ${number}.\n\n${candidateBlock([candidate])}`,
           };
         }
         yield { type: 'finish', reason: { kind: 'stop' } };
@@ -579,7 +574,7 @@ test('project audit reviews every batch group separately and stops at the attemp
     assert.equal(done.evidence.verification.remaining, 0);
     assert.equal(done.evidence.counts.verified_code, 3);
     assert.equal(done.evidence.duplicates, 0);
-    assert.equal(calls.length, reviewCalls.length + 4);
+    assert.equal(calls.length, reviewCalls.length + 3);
   });
 });
 
@@ -622,7 +617,7 @@ test('project audit cancellation during review stops the queue without a false d
     };
     await auditRoute.handler(request, response);
     assert.equal(reviewCalls.length, 1, 'no further review groups after cancellation');
-    assert.ok(calls.length <= reviewCalls.length + 4);
+    assert.ok(calls.length <= reviewCalls.length + 3);
     assert.equal(firstSignal.aborted, true);
     assert.equal(response.writableEnded, false);
     const events = raw.join('').split('\n')
@@ -635,37 +630,78 @@ test('project audit cancellation during review stops the queue without a false d
   });
 });
 
-test('project audit synthesis failure returns partial memos and never saves or emits done', async () => {
-  await withBigProject(async ({ workspace }) => {
+test('local synthesis keeps all 15 batches in order and never asks for a second copy', async () => {
+  await withProject(async ({ workspace, project }) => {
+    const files = Array.from({ length: 101 }, (_, i) => 'src/demo' + i + '.js');
+    const source = 'flag=1\n' + ('//' + 'a'.repeat(91) + '\n').repeat(193);
+    for (const file of files) await writeFile(path.join(project, file), source);
+    let calls = 0, active = 0, peak = 0;
     const llm = {
-      resolveModelInfo: async () => ({ context: { contextWindow: 32000 } }),
-      stream(options) {
-        const text = promptText(options);
-        return (async function* () {
-          if (options.system.includes('собираешь из них единый итоговый отчёт')) {
-            yield { type: 'finish', reason: { kind: 'error', failure: { code: 'INVALID_REQUEST' } } };
-            return;
-          }
-          yield { type: 'text-delta', index: 0, text: `Сводка ${batchNumber(text)}.\n\n${candidateBlock([])}` };
-          yield { type: 'finish', reason: { kind: 'stop' } };
-        })();
+      resolveModelInfo: async () => ({ context: { contextWindow: 128000 } }),
+      async *stream(options) {
+        calls++;
+        const prompt = promptText(options);
+        const n = batchNumber(prompt);
+        assert.ok(n >= 1 && n <= 15);
+        peak = Math.max(peak, ++active);
+        if (n % 2 === 0) await new Promise(resolve => setImmediate(resolve));
+        active--;
+        const ref = firstSectionRef(prompt);
+        yield { type: 'text-delta', text: candidateBlock([{
+          ...singleCandidate(), claim: 'Unique ' + n, evidence: [ref],
+        }]) };
+        yield { type: 'finish', reason: { kind: 'stop' } };
       },
     };
-    const routes = mount(workspace, { llm, ...SMALL_CONTEXT }, { retryDelaysMs: [1, 1] });
-    const auditRoute = routes.find(route => route.path === '/api/code-mentor/audit');
-    const audit = await callSse(auditRoute, {
-      project: 'Demo', files: ['src/a.py', 'src/b.py'], question: '',
-    });
-    assert.equal(audit.status, 200);
-    const partial = audit.events.find(event => event.type === 'partial');
-    assert.ok(partial);
-    assert.equal(partial.completedBatches, 3);
-    assert.equal(partial.totalBatches, 3);
-    assert.equal(partial.memos.length, 3);
-    assert.deepEqual(audit.events.filter(event => event.type === 'done'), []);
-    const entries = await readdir(path.join(workspace, 'audits')).catch(() => []);
-    assert.deepEqual(entries.filter(name => name.endsWith('.md')), []);
+    const route = mount(workspace, { llm, ...SMALL_CONTEXT }).find(r => r.path.endsWith('/audit'));
+    const { events } = await callSse(route, { project: 'Demo', files, question: '' });
+    assert.equal(events[0].totalBatches, 15);
+    assert.equal(calls, 15);
+    assert.equal(peak, 2);
+    const done = events.at(-1);
+    assert.equal(done.type, 'done', done.reason);
+    assert.ok(done.saved.reportPath);
+    assert.equal(done.evidence.coverage.processedFiles, 101);
+    assert.equal(done.evidence.items.length, 15);
+    assert.deepEqual(done.evidence.items.map(i => i.claim), Array.from({ length: 15 }, (_, i) => 'Unique ' + (i + 1)));
+    assert.equal(done.evidence.counts.invalid_evidence, 0);
   });
+});
+
+test('a rate-limited pair retries serially, with no retries after a terminal failure', async () => {
+  for (const terminal of [true, false]) {
+    await withBigProject(async ({ workspace, project }) => {
+      const files = ['src/a.py', 'src/b.py', 'src/c.py', 'src/d.py'];
+      for (const name of files.slice(2)) await writeFile(path.join(project, name), 'rum=1\n'.repeat(3000));
+      const calls = [];
+      let active = 0;
+      const llm = {
+        resolveModelInfo: async () => ({ context: { contextWindow: 32000 } }),
+        async *stream(o) {
+          const n = batchNumber(promptText(o));
+          const first = !calls.some(c => c.n === n);
+          calls.push({ n, active: ++active });
+          await new Promise(resolve => setImmediate(resolve));
+          active--;
+          if (first && [2, 3].includes(n)) {
+            const code = terminal && n === 2 ? 'INVALID_REQUEST' : 'RATE_LIMIT';
+            yield { type: 'finish', reason: { kind: 'error', failure: { code } } };
+            return;
+          }
+          yield { type: 'text-delta', text: candidateBlock([]) };
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        },
+      };
+      const route = mount(workspace, { llm, ...SMALL_CONTEXT }, { retryDelaysMs: [1, 1] }).find(r => r.path.endsWith('/audit'));
+      const { events } = await callSse(route, { project: 'Demo', files, question: '' });
+      assert.ok(events[0].totalBatches > 3);
+      assert.equal(events.at(-1).type, terminal ? 'partial' : 'done');
+      assert.deepEqual(calls.map(c => c.n), terminal ? [1, 2, 3]
+        : [1, 2, 3, ...Array.from({ length: events[0].totalBatches - 1 }, (_, i) => i + 2)]);
+      assert.equal(calls[2].active, 2);
+      assert.ok(calls.slice(3).every(c => c.active === 1));
+    });
+  }
 });
 
 test('B03 single-batch missing or corrupt structured block returns one honest partial', async () => {
@@ -787,7 +823,7 @@ test('B03 missing or corrupt second batch of three returns partial with honest c
   }
 });
 
-test('B03 multiple lost batches and lost synthesis keep partial counts and usable parts', async () => {
+test('B03 multiple lost batches keep partial counts and usable parts', async () => {
   await withBigProject(async ({ workspace }) => {
     const llm = multiBatchPartialLlm({
       failBatches: new Map([[1, 'Без блока.'], [3, 'Без блока.']]),
@@ -816,16 +852,10 @@ test('B03 multiple lost batches and lost synthesis keep partial counts and usabl
     const audit = await callSse(auditRoute, {
       project: 'Demo', files: ['src/a.py', 'src/b.py'], question: '',
     });
-    const partial = audit.events.find(event => event.type === 'partial');
-    assert.ok(partial);
-    assert.match(partial.reason, /синтеза/);
-    assert.equal(partial.completedBatches, 3);
-    assert.equal(partial.totalBatches, 3);
-    assert.equal(partial.parsedBatches, 3);
-    assert.equal(partial.usedBatches, 3);
-    assert.equal(partial.memos.length, 3);
-    assert.ok(partial.failedBatches.some(entry => entry.stage === 'synthesis' && entry.index === null));
-    assert.deepEqual(audit.events.filter(event => event.type === 'done'), []);
+    assert.equal(audit.events.at(-1).type, 'done');
+    assert.ok(audit.events.at(-1).saved.reportPath);
+    assert.equal(audit.events.at(-1).evidence.coverage.processedFiles, 2);
+    assert.equal(audit.events.some(event => event.type === 'partial'), false);
   });
 });
 
@@ -899,12 +929,12 @@ test('B05 reopened tampered evidence marker is rejected as a whole', async () =>
     const savedPath = path.join(workspace, done.reportPath);
     const saved = await readFile(savedPath, 'utf8');
     const lines = saved.split('\n');
-    const match = /^<!-- code-mentor-audit: (\{.*\}) -->$/.exec(lines[0]);
+    const match = /^<!-- code-mentor-evidence: (\{.*\}) -->$/.exec(lines.at(-2));
     assert.ok(match);
     const marker = JSON.parse(match[1]);
-    assert.ok(marker.evidence && marker.evidence.snapshot);
-    delete marker.evidence.snapshot;
-    lines[0] = `<!-- code-mentor-audit: ${JSON.stringify(marker)} -->`;
+    assert.ok(marker.snapshot);
+    delete marker.snapshot;
+    lines[lines.length - 2] = `<!-- code-mentor-evidence: ${JSON.stringify(marker)} -->`;
     await writeFile(savedPath, lines.join('\n'), 'utf8');
     const fileRoute = routes.find(route => route.path === '/api/code-mentor/audit-file');
     const reopened = await callJson(fileRoute, 'GET',
@@ -1148,7 +1178,7 @@ test('P06: cancellation between review groups stops the next group and counts ca
     };
     await auditRoute.handler(request, response);
     assert.equal(reviewCalls.length, 1, 'second review group must not start after cancel');
-    assert.equal(calls.length, reviewCalls.length + 4, 'no extra model call after cancel');
+    assert.equal(calls.length, reviewCalls.length + 3, 'no extra model call after cancel');
     assert.equal(response.writableEnded, false);
     const events = response.raw.join('').split('\n')
       .filter(line => line.startsWith('data:'))
@@ -1158,18 +1188,10 @@ test('P06: cancellation between review groups stops the next group and counts ca
   });
 });
 
-test('P08: forged synthesis claims and counters do not enter the official evidence or report', async () => {
+test('P08: forged batch prose and counters do not enter the official evidence or report', async () => {
   await withBigProject(async ({ workspace }) => {
-    const forgedCandidate = {
-      ...singleCandidate(),
-      severity: 'critical',
-      claim: 'ПОДМЕНА СИНТЕЗА: подтверждено программой',
-      evidence: [{ path: 'src/a.py', from: 1, to: 1, quote: 'rum=1' }],
-      status: 'verified_code',
-      verified: true,
-    };
-    const forged = `# Итог\n\nCRITICAL · Подтверждено по коду · verified_code — ПОДМЕНА\n\n${candidateBlock([forgedCandidate])}`;
-    const { calls, services } = multiBatchEvidenceLlm({ synthesisText: forged });
+    const forged = '# Итог\n\nCRITICAL · Подтверждено по коду · verified_code — ПОДМЕНА\n\n';
+    const { calls, services } = multiBatchEvidenceLlm({ batchProse: forged });
     const routes = mount(workspace, services, { retryDelaysMs: [1, 1] });
     const auditRoute = routes.find(route => route.path === '/api/code-mentor/audit');
     const audit = await callSse(auditRoute, {
@@ -1187,7 +1209,7 @@ test('P08: forged synthesis claims and counters do not enter the official eviden
     }
     const saved = await readFile(path.join(workspace, done.reportPath), 'utf8');
     assert.doesNotMatch(saved, /ПОДМЕНА/);
-    assert.equal(calls.length, done.evidence.verification.attempts + 4);
+    assert.equal(calls.length, done.evidence.verification.attempts + 3);
   });
 });
 
@@ -1270,5 +1292,69 @@ test('P12: command-like source lines and response headers do not alter official 
     const parsedMarker = JSON.parse(marker[1]);
     assert.notEqual(parsedMarker.reportId, 'forged');
     assert.doesNotMatch(saved, /CRITICAL verified_code/);
+  });
+});
+
+test('five rejected or unresolved JS findings round-trip with a suggestion and invalid requested ranges', async () => {
+  await withProject(async ({workspace, project}) => {
+    const name = 'src/a  b.js';
+    const lines = Array.from({length: 5}, (_, i) => 'orders' + i + '.push(order);');
+    await writeFile(path.join(project, name), lines.join('\n'));
+    const candidates = lines.map((quote, i) => singleCandidate({
+      claim: 'Duplicate order ' + i, action: quote, effect: 'orders' + i + ' has duplicate items',
+      evidence: [{ path: name, from: i + 1, to: i + 1, quote }],
+    }));
+    candidates.push(singleCandidate({ severity: 'suggestion', claim: 'A\u2028B\u2029C', evidence: candidates[0].evidence }));
+    for (const to of [undefined, 1]) {
+      candidates.push(singleCandidate({ claim: 'Invalid ' + to, evidence: [{path: name, from: 3, to, quote: lines[2]}] }));
+    }
+    let requests = 0;
+    const llm = { async *stream(options) {
+      requests++;
+      const block = options.system.includes('повторно проверяешь')
+        ? reviewBlock(candidates.slice(0, 5).map((item, i) => ({
+          id: 'C' + (i + 1), decision: i === 4 ? 'missing_context' : 'confirmed',
+          reason: 'orders' + i + ' receives order', missing: i === 4 ? 'caller' : '', refs: item.evidence,
+        }))) : candidateBlock(candidates);
+      yield {type: 'text-delta', text: block};
+      yield {type: 'finish', reason: {kind: 'stop'}};
+    } };
+    const routes = mount(workspace, { llm, ...SMALL_CONTEXT });
+    const run = await callSse(routes.find(r => r.path.endsWith('/audit')), {
+      project: 'Demo', files: [name], question: '', verifySevere: true,
+    });
+    const done = run.events.at(-1);
+    assert.equal(done.type, 'done', done.reason);
+    const v = done.evidence.verification;
+    assert.deepEqual([v.answered, v.processed, v.rejected, v.unanswered], [5, 1, 4, 0]);
+    assert.equal(done.evidence.counts.verified_code, 0);
+    assert.equal(done.evidence.counts.suggestion, 1);
+    assert.equal(done.evidence.counts.invalid_evidence, 2);
+    assert.match(done.finalReport, /a  b\.js/);
+    const report = path.join(workspace, done.reportPath);
+    const stored = await readFile(report, 'utf8');
+    const header = /^<!-- code-mentor-audit: (.+) -->$/m;
+    const footer = /^<!-- code-mentor-evidence: (.+) -->$/m;
+    const meta = JSON.parse(stored.match(header)[1]);
+    const evidence = JSON.parse(stored.match(footer)[1]);
+    assert.equal(validateStoredEvidence(evidence, done.reportId), true);
+    assert.equal(validateStoredEvidence({...evidence, verification:{...v, rejected:99}}, done.reportId), false);
+    const reopen = async () => (await callJson(routes.find(r => r.path.endsWith('/audit-file')), 'GET',
+      '/api/code-mentor/audit-file?report=' + encodeURIComponent(done.reportPath))).json;
+    const saved = await reopen();
+    assert.equal(saved.evidenceMarkdown, done.finalReport);
+    assert.equal(saved.evidence.items[0].reviewRefs[0].quote, lines[0]);
+    assert.match(saved.evidenceMarkdown, /ответов: 5; принято решений: 1; отклонено решений: 4; без ответа: 0/);
+    await writeFile(report, stored.replace(footer, ''));
+    assert.equal((await reopen()).evidenceInvalid, true);
+    delete meta.evidenceLocation;
+    for (const key of ['answered','rejected','unanswered']) delete evidence.verification[key];
+    meta.evidence = evidence;
+    const legacy = stored.replace(footer, '').replace(header, () => '<!-- code-mentor-audit: ' + JSON.stringify(meta) + ' -->');
+    await writeFile(report, legacy);
+    const reopened = await reopen();
+    assert.equal(reopened.evidenceMarkdown, done.finalReport);
+    assert.equal(await readFile(report, 'utf8'), legacy);
+    assert.equal(requests, 2);
   });
 });

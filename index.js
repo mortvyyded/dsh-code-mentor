@@ -17,14 +17,12 @@ import {
   buildBatchSystemPrompt,
   buildBatchUserMessage,
   buildSingleAuditUserMessage,
-  buildSynthesisUserMessage,
   auditFileChars,
   computeAuditLimits,
   coverageFromBatches,
   MIN_AUDIT_CONTEXT_WINDOW,
   packAuditFiles,
   promptFits,
-  synthesisMemoBudget,
   validateAuditRequest,
 } from './lib/audit.js';
 import { loadProjects, publicFile, resolveProjectTarget, scanProject } from './lib/projects.js';
@@ -53,6 +51,7 @@ import {
   buildReviewContextPack,
   buildReviewerPrompt,
   formatEvidenceReport,
+  reviewAccounting,
   groupCandidatesForReview,
   parseCandidateBlocks,
   parseReviewBlocks,
@@ -1130,14 +1129,7 @@ export function apply(ctx, config = {}) {
         }
         response.writeHead(200, SSE_HEADERS);
 
-          const callModel = async (system, userText, onDelta, meta = {}) => {
-          if (locale === 'en') {
-            system = system.replaceAll('по-русски', 'in English').replaceAll(' вместо ', ' instead of ') +
-              '\nWrite all human-readable findings, checks, fixes and reviewer explanations in English. Preserve JSON keys, delimiters, literal code and verbatim evidence.';
-          } else if (locale === 'zh') {
-            system = system.replaceAll('по-русски', '用简体中文').replaceAll(' вместо ', ' 而非 ') +
-              '\n请用简体中文书写所有人类可读的发现、检查、修复和审查员说明。保留 JSON 键、分隔符、字面代码和逐字证据。';
-          }
+        const callModel = async (system, userText, onDelta, meta = {}) => {
           const fit = promptFits(system, userText, contextWindow);
           if (!fit.fits) {
             throw new AuditError(pickLocale(
@@ -1262,41 +1254,22 @@ export function apply(ctx, config = {}) {
               tokens: usage && Number.isFinite(usage.total) ? usage.total : null,
             };
           };
-          let last = null;
-          for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-            let result;
-            try {
-              result = await runAttempt();
-            } catch (error) {
-              if (connection.isGone()) throw error;
-              const info = aiErrorInfo(error);
-              result = {
-                text: '',
-                failure: friendlyAiError(error, locale),
-                failureCode: info.code,
-                failureStatus: info.status,
-                sawFinish: false,
-              };
-            }
-            last = result;
-            if (!result.failure) return result;
-            await logFailure(result.failureCode, result.failureStatus, attempt);
-            if (!meta.retryable || attempt >= maxAttempts || connection.isGone()
-              || !isRetryableAiCode(result.failureCode)) {
-              return result;
-            }
-            if (typeof meta.onRetry === 'function') {
-              meta.onRetry({ attempt: attempt + 1, maxAttempts, code: result.failureCode });
-            }
-            await sleep(retryDelaysMs[attempt - 1] ?? 3000, connection.signal);
-            if (connection.isGone()) return result;
+          let result;
+          try {
+            result = await runAttempt();
+          } catch (error) {
+            if (connection.isGone()) throw error;
+            const info = aiErrorInfo(error);
+            result = { text: '', failure: friendlyAiError(error, locale), failureCode: info.code, failureStatus: info.status };
           }
-          return last;
+          if (result.failure && !connection.isGone()) {
+            await logFailure(result.failureCode, result.failureStatus, meta.attempt || 1);
+          }
+          return result;
         };
 
-        const verifyAndFinalize = async ({
-          modelText, synthesisText = '', batchMemos = [], processedBatches, allowReview,
-        }) => {
+        const verifyAndFinalize = async (sources) => {
+          const allowReview = validated.verifySevere;
           const startedAt = Date.now();
           // One selection, one snapshot. No filesystem reads between calls.
           const snapshot = buildEvidenceSnapshot({
@@ -1306,52 +1279,11 @@ export function apply(ctx, config = {}) {
             projectPath: project.realPath,
             generatedAt: auditTs,
             pluginVersion: PLUGIN_VERSION,
-            processedBatches,
+            processedBatches: sources.map(source => source.batchIndex),
           });
-          const sources = [];
-          batchMemos.forEach((memo, index) => sources.push({ text: memo, batchIndex: index + 1 }));
-          if (modelText && batchMemos.length === 0) {
-            sources.push({
-              text: modelText,
-              ...(batches.length === 1 ? { batchIndex: 1 } : {}),
-            });
-          }
           const prepared = prepareCandidates(sources, snapshot);
-          let synthesisCorrupt = null;
-          if (synthesisText && batchMemos.length > 0) {
-            const synthesisParsed = parseCandidateBlocks(synthesisText);
-            if (synthesisParsed.present && synthesisParsed.errors.length > 0
-              && synthesisParsed.candidates.length === 0) {
-              synthesisCorrupt = synthesisParsed.errors;
-            }
-          }
-          const corruptSource = (prepared.corruptSources || [])[0] || null;
-          if (corruptSource || synthesisCorrupt) {
-            const failedBatch = corruptSource && corruptSource.batchIndex
-              ? corruptSource.batchIndex
-              : null;
-            const reason = corruptSource
-              ? pickLocale(
-                locale,
-                `Структурированный ответ пакета ${failedBatch ?? '?'} не разобран полностью; итоговый отчёт не сформирован.`,
-                `The structured response of batch ${failedBatch ?? '?'} could not be fully parsed; the final report was not produced.`,
-                `第 ${failedBatch ?? '?'} 批的结构化响应未能完全解析；未生成最终报告。`,
-              )
-              : pickLocale(
-                locale,
-                'Структурированный ответ синтеза не разобран полностью; итоговый отчёт не сформирован.',
-                'The structured synthesis response could not be fully parsed; the final report was not produced.',
-                '综合阶段的结构化响应未能完全解析；未生成最终报告。',
-              );
-            return {
-              partial: {
-                reason,
-                failedBatch,
-                corruptSource: corruptSource || null,
-                synthesisCorrupt: Boolean(synthesisCorrupt),
-              },
-            };
-          }
+          const corruptSource = prepared.corruptSources?.[0];
+          if (corruptSource) return { failedBatch: corruptSource.batchIndex };
           let candidates = planReviewCandidates(prepared);
           const verification = {
             mode: allowReview ? 'review' : 'programmatic',
@@ -1554,10 +1486,11 @@ export function apply(ctx, config = {}) {
             parseErrors: prepared.parseErrors,
             snapshot,
             verification,
-            modelReportPresent: Boolean(String(modelText || '').trim()),
+            modelReportPresent: sources.length > 0,
             items,
           });
           summary.items = items;
+          summary.verification = reviewAccounting(summary);
           summary.snapshot = snapshotForMarker(snapshot);
           summary.structuredStatus = prepared.structuredStatus;
           summary.emptyList = Boolean(prepared.emptyList);
@@ -1578,9 +1511,7 @@ export function apply(ctx, config = {}) {
           return { reportText: redactSensitiveText(officialSection), evidence: summary };
         };
 
-        const SECTION_COUNT = batches.reduce((sum, batch) => (
-          sum + (Array.isArray(batch.sections) ? batch.sections.length : 0)
-        ), 0);
+        const SECTION_COUNT = coverage.length;
         const sentIds = new Set();
         const batchCounts = {
           plannedBatches: batches.length,
@@ -1619,45 +1550,31 @@ export function apply(ctx, config = {}) {
           missing: '缺少必需的服务块',
           corrupt: '必需的服务块结构损坏',
           failure: '模型请求未执行',
+        } : locale === 'en' ? {
+          empty: 'empty response',
+          missing: 'required block missing',
+          corrupt: 'damaged structured response',
+          failure: 'model request failed',
         } : {
           empty: 'пустой ответ',
           missing: 'отсутствует обязательный служебный блок',
           corrupt: 'повреждена структура обязательного служебного блока',
           failure: 'запрос к модели не выполнен',
         };
-        const failureReason = (failures, total) => {
-          const batchFailures = failures.filter(entry => entry.stage === 'batch');
-          const synthesisFailure = failures.find(entry => entry.stage === 'synthesis');
-          if (locale === 'zh') {
-            if (synthesisFailure) {
-              const detail = synthesisFailure.message
-                ? synthesisFailure.message
-                : `模型在最终综合中返回了${answerKindText[synthesisFailure.kind] || '无效响应'}。`;
-              return `丢失了必需的最终综合结构化响应：${detail} 未生成最终报告；下方保留了可用的批次回答。`;
-            }
-            const list = batchFailures.map(entry => (
-              `第 ${entry.index} 批（共 ${total} 批）—— ${entry.message || answerKindText[entry.kind] || '响应未解析'}`
-            )).join('；');
-            const good = batchFailures.length > 0
-              ? Math.max(0, total - (new Set(batchFailures.map(entry => entry.index)).size))
-              : 0;
-            return `丢失了必需的结构化响应：${list}。未生成最终报告；可用回答：${good} / ${total}。`;
-          }
-          if (synthesisFailure) {
-            const detail = synthesisFailure.message
-              ? synthesisFailure.message
-              : `Модель вернула ${answerKindText[synthesisFailure.kind] || 'некорректный ответ'} в итоговом синтезе.`;
-            return `Потерян обязательный структурированный ответ синтеза: ${detail} Итоговый отчёт не сформирован; пригодные ответы по пакетам сохранены ниже.`;
-          }
-          const list = batchFailures.map(entry => (
-            `пакет ${entry.index} из ${total} — ${entry.message || answerKindText[entry.kind] || 'ответ не разобран'}`
-          )).join('; ');
-          const good = batchFailures.length > 0
-            ? Math.max(0, total - (new Set(batchFailures.map(entry => entry.index)).size))
-            : 0;
-          return `Потерян обязательный структурированный ответ: ${list}. Итоговый отчёт не сформирован; доступно пригодных ответов: ${good} из ${total}.`;
+        const completedMemos = [];
+        const failureReason = () => {
+          const total = batches.length;
+          const good = completedMemos.length;
+          const list = failedBatches.map(({ index, kind, message }) => {
+            const detail = message || answerKindText[kind];
+            return pickLocale(locale, `пакет ${index} из ${total} — ${detail}`,
+              `batch ${index} of ${total} — ${detail}`, `第 ${index} 批（共 ${total} 批）—— ${detail}`);
+          }).join('; ');
+          return pickLocale(locale,
+            `Потерян обязательный структурированный ответ: ${list}. Итоговый отчёт не сформирован. Пригодных ответов: ${good} из ${total}.`,
+            `Missing structured response: ${list}. No final report. Usable replies: ${good} of ${total}.`,
+            `丢失了必需的结构化响应：${list}。未生成最终报告。可用回答：${good} / ${total}。`);
         };
-        let completedMemos = [];
         let partialSent = false;
         const sendPartial = (reason, memos, failedBatch = null, failures = null) => {
           if (connection.isGone() || partialSent) return;
@@ -1666,15 +1583,16 @@ export function apply(ctx, config = {}) {
           const partialSnapshot = buildEvidenceSnapshot({ files: selectedFiles, batches, projectName, projectPath: project.realPath });
           const memoText = memo => {
             const prepared = prepareCandidates([{ text: memo.text, batchIndex: memo.index }], partialSnapshot);
-            const lines = locale === 'zh'
-              ? [`第 ${memo.index} 批简要摘要。获得假设：${prepared.candidates.length} 个。核查未完成。`]
-              : ['Краткая сводка пакета ' + memo.index + '. Получено гипотез: '
-                + prepared.candidates.length + '. Проверка не завершена.'];
+            const count = prepared.candidates.length;
+            const lines = [pickLocale(locale,
+              'Краткая сводка пакета ' + memo.index + '. Получено гипотез: ' + count + '. Проверка не завершена.',
+              'Batch ' + memo.index + ' summary. Findings: ' + count + '. Review incomplete.',
+              '第 ' + memo.index + ' 批简要摘要。获得假设：' + count + ' 个。核查未完成。')];
             for (const candidate of prepared.candidates) {
               const item = publicEvidenceItem(candidate);
               if (!item.evidence.length || item.problems.length) continue;
               const refs = item.evidence.map(ref => ref.path + ':' + ref.from + '–' + ref.to);
-              lines.push((locale === 'zh' ? '假设（' : 'Гипотеза (') + refs.join(', ') + (locale === 'zh' ? '）：' : '): ') + item.claim.replace(/\s+/g, ' '));
+              lines.push(pickLocale(locale, 'Гипотеза (', 'Finding (', '假设（') + refs.join(', ') + (locale === 'zh' ? '）：' : '): ') + item.claim.replace(/\s+/g, ' '));
             }
             return redactSensitiveText(lines.join('\n'));
           };
@@ -1717,183 +1635,87 @@ export function apply(ctx, config = {}) {
             scan: publicScan,
           });
 
-          if (batches.length === 1) {
-            writeEvent(response, { type: 'progress', phase: 'report', total: 1, single: true });
-            const userText = buildSingleAuditUserMessage({
-              projectName, focus, coverage, totalProjectFiles, batch: batches[0], scanStats: scan, locale,
-            });
-            // Keep unvalidated model output local until the official sections are ready.
-            const { text, failure } = await callModel(
-              buildAuditSystemPrompt({ projectName, locale }),
-              userText,
-              null,
-              { stage: 'single' },
-            );
-
-            if (!connection.isGone()) {
-              if (failure) {
-                sendPartial(failure, [], 1, [{ index: 1, stage: 'batch', kind: 'failure' }]);
-              }
-              else {
-                const classified = classifyAnswer(text);
-                batchCounts.receivedBatches = 1;
-                batchCounts.receivedSections = SECTION_COUNT;
-                if (classified.kind !== 'valid') {
-                  failedBatches.push({ index: 1, stage: 'batch', kind: classified.kind });
-                  sendPartial(failureReason(failedBatches, 1), [], 1, failedBatches);
-                } else {
-                  batchCounts.parsedBatches = 1;
-                  batchCounts.usedBatches = 1;
-                  batchCounts.parsedSections = SECTION_COUNT;
-                  batchCounts.usedSections = SECTION_COUNT;
-                const official = await verifyAndFinalize({
-                  modelText: text,
-                  processedBatches: [1],
-                  allowReview: validated.verifySevere,
-                });
-                if (official.partial) {
-                    sendPartial(official.partial.reason, [], 1, failedBatches.length > 0
-                      ? failedBatches
-                      : [{ index: 1, stage: 'batch', kind: official.partial.corruptSource ? 'corrupt' : 'missing' }]);
-                } else {
-                  await finishWithReport(official.reportText, official.evidence);
-                }
-                }
-              }
-            }
-          } else {
-            const memoPlan = synthesisMemoBudget({
-              contextWindow,
-              projectName,
-              focus,
-              coverage,
-              totalProjectFiles,
-              scanStats: scan,
-              batchCount: batches.length,
-              locale,
-            });
-            const batchSystem = memoPlan.perBatchChars > 0
-              ? `${buildBatchSystemPrompt(locale)}\n\n${locale === 'zh'
-                ? `中间报告预算：不超过 ${memoPlan.perBatchChars} 个字符。保留所有重要发现和保留说明，但不要整段重述代码。`
-                : `Бюджет промежуточного отчёта: не более ${memoPlan.perBatchChars} символов. Сохрани все важные находки и оговорки, но не пересказывай код целиком.`}`
-              : buildBatchSystemPrompt(locale);
-            const memos = [];
-            for (const batch of batches) {
-              if (connection.isGone()) break;
-              writeEvent(response, {
-                type: 'progress',
-                phase: 'batch',
-                index: batch.index,
-                total: batches.length,
-                files: batch.files,
-              });
-              const userText = buildBatchUserMessage({ projectName, focus, batch }, locale);
-              const { text, failure } = await callModel(batchSystem, userText, null, {
-                stage: 'batch',
+          const single = batches.length === 1;
+          const system = single ? buildAuditSystemPrompt({ projectName, locale }) : buildBatchSystemPrompt(locale);
+          let serial = false;
+          const runBatch = async (batch, attempt = 1) => {
+            if (connection.isGone()) return null;
+            if (attempt === 1) writeEvent(response, single
+              ? { type: 'progress', phase: 'report', total: 1, single: true }
+              : { type: 'progress', phase: 'batch', index: batch.index, total: batches.length, files: batch.files });
+            const userText = single
+              ? buildSingleAuditUserMessage({ projectName, focus, coverage, totalProjectFiles, batch, scanStats: scan, locale })
+              : buildBatchUserMessage({ projectName, focus, batch }, locale);
+            try {
+              return await callModel(system, userText, null, {
+                stage: single ? 'single' : 'batch',
                 batchIndex: batch.index,
                 batchTotal: batches.length,
-                retryable: true,
-                onRetry: ({ attempt, maxAttempts }) => writeEvent(response, {
-                  type: 'progress',
-                  phase: 'retry',
-                  index: batch.index,
-                  total: batches.length,
-                  attempt,
-                  maxAttempts,
-                }),
+                retryable: !single,
+                attempt,
               });
-              if (connection.isGone()) break;
+            } catch (error) {
+              return { failure: error instanceof AuditError ? error.message : friendlyAiError(error, locale) };
+            }
+          };
+          // Probe the provider once. Bound in-flight work and stop scheduling
+          // after a terminal provider error. Commit each pair in source order.
+          for (let i = 0; i < batches.length && !connection.isGone();) {
+            const group = batches.slice(i, i + (i === 0 || serial || batches.length <= 3 ? 1 : 2));
+            const replies = await Promise.all(group.map(batch => runBatch(batch)));
+            if (connection.isGone()) return;
+            // Wait for both first attempts before retrying. A permanent
+            // failure in either prevents any further paid requests.
+            let stop = replies.some(r => r.failure && (single || !isRetryableAiCode(r.failureCode)));
+            for (const [j, batch] of group.entries()) {
+              for (let attempt = 2; !stop && replies[j].failure && attempt <= MAX_MODEL_ATTEMPTS; attempt++) {
+                serial = true;
+                writeEvent(response, {
+                  type: 'progress', phase: 'retry', index: batch.index, total: batches.length,
+                  attempt, maxAttempts: MAX_MODEL_ATTEMPTS,
+                });
+                await sleep(retryDelaysMs[attempt - 2] ?? 3000, connection.signal);
+                if (connection.isGone()) return;
+                replies[j] = await runBatch(batch, attempt);
+                if (connection.isGone()) return;
+                if (replies[j].failure && !isRetryableAiCode(replies[j].failureCode)) stop = true;
+              }
+              const { text, failure } = replies[j];
               if (failure) {
                 failedBatches.push({ index: batch.index, stage: 'batch', kind: 'failure', message: failure });
-                sendPartial(failure, memos, batch.index, failedBatches);
-                break;
-              }
-              const batchSectionCount = Array.isArray(batch.sections) ? batch.sections.length : 0;
-              batchCounts.receivedBatches += 1;
-              batchCounts.receivedSections += batchSectionCount;
-              const classified = classifyAnswer(text);
-              if (classified.kind !== 'valid') {
-                failedBatches.push({ index: batch.index, stage: 'batch', kind: classified.kind });
+                stop = true;
                 continue;
               }
-              batchCounts.parsedBatches += 1;
-              batchCounts.usedBatches += 1;
-              batchCounts.parsedSections += batchSectionCount;
-              batchCounts.usedSections += batchSectionCount;
-              memos.push({ index: batch.index, files: batch.files, text });
-              completedMemos = memos;
-            }
-            if (!connection.isGone() && !partialSent && failedBatches.length > 0) {
-              sendPartial(failureReason(failedBatches, batches.length), memos, failedBatches[0].index, failedBatches);
-            } else if (!connection.isGone() && !partialSent && memos.length === batches.length) {
-              const memoTexts = memos.map(memo => memo.text);
-              writeEvent(response, {
-                type: 'progress',
-                phase: 'report',
-                total: batches.length,
-                single: false,
-              });
-              const synthesisSystem = buildAuditSystemPrompt({ synthesis: true, projectName, locale });
-              const userText = buildSynthesisUserMessage({
-                projectName, focus, coverage, totalProjectFiles, batchReports: memoTexts, scanStats: scan, locale,
-              });
-              const fit = promptFits(synthesisSystem, userText, contextWindow);
-              if (!fit.fits) {
-                sendPartial(
-                  pickLocale(
-                    locale,
-                    `Итоговый запрос (${fit.chars} символов) не помещается в доступный объём окна модели (${fit.budget} символов с запасом на ответ). Итоговый отчёт не сформирован, но ответы по пакетам сохранены ниже.`,
-                    `The final request (${fit.chars} characters) does not fit into the available model window (${fit.budget} characters including the answer reserve). The final report was not produced, but the batch responses are kept below.`,
-                    `最终请求（${fit.chars} 个字符）超出了模型窗口的可用空间（${fit.budget} 个字符，含回答预留）。未生成最终报告，但下方保留了各批次的回答。`,
-                  ),
-                  memos,
-                );
-              } else {
-                try {
-                  // Keep unvalidated model output local until the official sections are ready.
-                  const { text, failure } = await callModel(
-                    synthesisSystem,
-                    userText,
-                    null,
-                    { stage: 'synthesis' },
-                  );
-
-                  if (!connection.isGone()) {
-                    if (failure) {
-                      const synthFailures = [{ index: null, stage: 'synthesis', kind: 'failure', message: failure }];
-                      sendPartial(failure, memos, null, synthFailures);
-                    } else {
-                      const classifiedSynth = classifyAnswer(text);
-                      if (classifiedSynth.kind !== 'valid') {
-                        const synthFailures = [{ index: null, stage: 'synthesis', kind: classifiedSynth.kind }];
-                        sendPartial(failureReason(synthFailures, batches.length), memos, null, synthFailures);
-                      } else {
-                      const official = await verifyAndFinalize({
-                        modelText: text,
-                        synthesisText: text,
-                        batchMemos: memoTexts,
-                        processedBatches: batches.map(batch => batch.index),
-                        allowReview: validated.verifySevere,
-                      });
-                      if (official.partial) {
-                        const synthFailures = [...failedBatches, {
-                          index: null,
-                          stage: 'synthesis',
-                          kind: official.partial.corruptSource ? 'corrupt' : 'missing',
-                        }];
-                        sendPartial(official.partial.reason, memos, official.partial.failedBatch, synthFailures);
-                      } else {
-                        await finishWithReport(official.reportText, official.evidence);
-                      }
-                      }
-                    }
-                  }
-                } catch (error) {
-                  const message = error instanceof AuditError ? error.message : friendlyAiError(error, locale);
-                  sendPartial(message, memos);
-                }
+              batchCounts.receivedBatches++;
+              batchCounts.receivedSections += batch.sections.length;
+              const { kind } = classifyAnswer(text);
+              if (kind !== 'valid') {
+                failedBatches.push({ index: batch.index, stage: 'batch', kind });
+                continue;
               }
+              batchCounts.parsedBatches++;
+              batchCounts.usedBatches++;
+              batchCounts.parsedSections += batch.sections.length;
+              batchCounts.usedSections += batch.sections.length;
+              completedMemos.push({ index: batch.index, files: batch.files, text });
             }
+            if (stop) break;
+            i += group.length;
+          }
+          if (connection.isGone()) return;
+          if (failedBatches.length) {
+            sendPartial(failureReason(), completedMemos, failedBatches[0].index, failedBatches);
+            return;
+          }
+          // The server already deduplicates and verifies every batch. A second
+          // model-generated copy cannot add evidence or veto valid originals.
+          if (!single) writeEvent(response, { type: 'progress', phase: 'report', total: batches.length, single });
+          const official = await verifyAndFinalize(completedMemos.map(({ index, text }) => ({ batchIndex: index, text })));
+          if (official.failedBatch) {
+            failedBatches.push({ index: official.failedBatch, stage: 'batch', kind: 'corrupt' });
+            sendPartial(failureReason(), completedMemos, official.failedBatch, failedBatches);
+          } else {
+            await finishWithReport(official.reportText, official.evidence);
           }
         } catch (error) {
           if (!connection.isGone()) {
@@ -1937,7 +1759,15 @@ export function apply(ctx, config = {}) {
         try {
           const url = new URL(request.url ?? '/', 'http://localhost');
           const reportPath = url.searchParams.get('report') ?? '';
-          sendJson(response, 200, await readAuditReport(workspacePath, reportPath));
+          const saved = await readAuditReport(workspacePath, reportPath);
+          if (saved.evidence) {
+            const title = saved.text.split(/\r?\n/, 5).find(line => line.startsWith('# ')) || '';
+            const locale = title.startsWith('# Аудит проекта') ? 'ru' : title.startsWith('# 项目审计') ? 'zh'
+              : title.startsWith('# Project audit') ? 'en' : detectLocale(request.headers?.['accept-language']);
+            saved.evidence.verification = reviewAccounting(saved.evidence);
+            saved.evidenceMarkdown = redactSensitiveText(formatEvidenceReport(saved.evidence, locale));
+          }
+          sendJson(response, 200, saved);
         } catch (error) {
           if (rejectHistoryError(response, error)) return;
           sendJson(response, 500, {

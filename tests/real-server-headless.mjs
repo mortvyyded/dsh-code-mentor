@@ -606,19 +606,19 @@ await run('G06 loopback rating, clarification, stale version, read-only recovery
     await waitSelector(page,'.cm-audit-doc');
     const report = path.join(srv.workspace,(await rows())[0].report_path);
     const original = await fsp.readFile(report, 'utf8');
-    const header = /^<!-- code-mentor-audit: (.+) -->/;
+    const footer = /^<!-- code-mentor-evidence: (.+) -->$/m;
     for (const [lang, mutate] of [
       ['en', e => { e.snapshot.batches = []; }],
       ['ru', e => { e.verification.errors = [null]; }],
     ]) {
-      const meta = JSON.parse(original.match(header)[1]);
-      mutate(meta.evidence);
-      await fsp.writeFile(report, original.replace(header, () => '<!-- code-mentor-audit: ' + JSON.stringify(meta) + ' -->'));
+      const meta = JSON.parse(original.match(footer)[1]);
+      mutate(meta);
+      await fsp.writeFile(report, original.replace(footer, () => '<!-- code-mentor-evidence: ' + JSON.stringify(meta) + ' -->'));
       await open(lang);
       await waitText(page, lang === 'en' ? 'corrupted and hidden' : 'повреждена и скрыта', 5000);
       t.ok(!await page.locator('.cm-evidence').count() && !page.__errors.length, lang + ' damaged evidence hidden');
     }
-    await fsp.writeFile(report, original.replace(header, ''));
+    await fsp.writeFile(report, original.replace(/^<!-- code-mentor-audit: .+ -->\r?\n/, '').replace(footer, ''));
     await open('en');
     t.ok(!await page.locator('.cm-evidence').count() && !(await page.locator('body').innerText()).includes('corrupted and hidden'), 'legacy text without false corruption');
     await fsp.writeFile(report, original);
