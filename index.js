@@ -908,7 +908,7 @@ export function apply(ctx, config = {}) {
         if (request.method === 'GET') {
           const read = await readPayload();
           if (!read.ok) {
-            sendJson(response, 500, {
+            sendJson(response, 503, {
               error: 'model-settings-unavailable',
               message: pickLocale(
                 locale,
@@ -927,7 +927,7 @@ export function apply(ctx, config = {}) {
           try {
             await clearScopePreference(workspacePath, scope);
           } catch {
-            sendJson(response, 500, {
+            sendJson(response, 503, {
               error: 'model-preferences-unavailable',
               message: localizedModelError('model-preferences-unavailable', locale),
             });
@@ -935,7 +935,7 @@ export function apply(ctx, config = {}) {
           }
           const read = await readPayload();
           if (!read.ok) {
-            sendJson(response, 500, {
+            sendJson(response, 503, {
               error: 'model-settings-unavailable',
               message: pickLocale(
                 locale,
@@ -985,7 +985,7 @@ export function apply(ctx, config = {}) {
             ...(candidate.reasoningEffort === null ? {} : { reasoningEffort: candidate.reasoningEffort }),
           });
         } catch {
-          sendJson(response, 500, {
+          sendJson(response, 503, {
             error: 'model-preferences-unavailable',
             message: localizedModelError('model-preferences-unavailable', locale),
           });
@@ -993,7 +993,7 @@ export function apply(ctx, config = {}) {
         }
         const read = await readPayload();
         if (!read.ok) {
-          sendJson(response, 500, {
+          sendJson(response, 503, {
             error: 'model-settings-unavailable',
             message: pickLocale(
               locale,

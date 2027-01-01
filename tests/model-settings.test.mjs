@@ -676,7 +676,7 @@ test('model-settings GET reports broken preferences instead of returning an empt
       await mkdir(path.dirname(preferenceFilePath(root)), { recursive: true });
       await writeFile(preferenceFilePath(root), '{broken', 'utf8');
       const response = await getRoute(mounted.route('model-settings'), '/api/code-mentor/model-settings');
-      assert.equal(response.status, 500);
+      assert.equal(response.status, 503);
       assert.equal(json(response).error, 'model-settings-unavailable');
     } finally {
       mounted.dispose();
@@ -851,6 +851,182 @@ test('saved preferences that disappear or change are rejected before calling the
       assert.equal(missingSaved.status, 409);
       assert.equal(json(missingSaved).error, 'selection-preference-missing');
       assert.equal(calls.length, 0);
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
+test('damaged preference store structure returns 503 on every model route without rewriting or calling the model', async () => {
+  await withTemp(async root => {
+    const workspace = path.join(root, 'workspace');
+    const projectA = path.join(root, 'project-alpha');
+    const projectB = path.join(root, 'project-beta');
+    await mkdir(path.join(workspace, 'progress'), { recursive: true });
+    await mkdir(path.join(projectA, 'src'), { recursive: true });
+    await mkdir(path.join(projectB, 'src'), { recursive: true });
+    await writeFile(path.join(projectA, 'src', 'hello.py'), 'print("hi")\n', 'utf8');
+    await writeFile(path.join(projectB, 'src', 'hello.py'), 'print("beta")\n', 'utf8');
+    await writeFile(path.join(workspace, 'projects.md'),
+      `| Проект | Путь | Что интересно |\n|---|---|---|\n| Alpha | \`${projectA}\` | тест |\n| Beta | \`${projectB}\` | тест |\n`, 'utf8');
+    const { services, calls } = fakeServices();
+    const mounted = await mount(services, workspace);
+    try {
+      const settingsRoute = mounted.route('model-settings');
+      const projectFilesRoute = mounted.route('project-files');
+      const aiRoute = mounted.route('ai');
+      const auditRoute = mounted.route('audit');
+      const file = preferenceFilePath(workspace);
+      const saveA = await postRoute(settingsRoute, {
+        action: 'save',
+        project: 'Alpha',
+        selection: { mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium' },
+      });
+      assert.equal(saveA.status, 200);
+      const saveB = await postRoute(settingsRoute, {
+        action: 'save',
+        project: 'Beta',
+        selection: { mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low' },
+      });
+      assert.equal(saveB.status, 200);
+      const original = JSON.parse(await readFile(file, 'utf8'));
+      const variants = [
+        '{"version":1}',
+        '{"version":1,"scope":{}}',
+        '{}',
+        JSON.stringify({ scopes: original.scopes }),
+        JSON.stringify({ version: 2, scopes: original.scopes }),
+        JSON.stringify({ version: '1', scopes: original.scopes }),
+        JSON.stringify({ version: 1, scopes: [] }),
+        JSON.stringify({ version: 1, scopes: null }),
+        JSON.stringify({ version: 1, scopes: 'broken' }),
+        '[]',
+        'null',
+        '{broken',
+      ];
+
+      for (const damaged of variants) {
+        await writeFile(file, damaged, 'utf8');
+
+        const settingsFragments = await getRoute(settingsRoute, '/api/code-mentor/model-settings');
+        assert.equal(settingsFragments.status, 503, `GET model-settings (fragments) for ${damaged}`);
+        assert.equal(json(settingsFragments).error, 'model-settings-unavailable');
+        const settingsProject = await getRoute(settingsRoute,
+          '/api/code-mentor/model-settings?project=Alpha');
+        assert.equal(settingsProject.status, 503, `GET model-settings (project) for ${damaged}`);
+        assert.equal(json(settingsProject).error, 'model-settings-unavailable');
+        assert.equal(json(settingsProject).effective, undefined);
+
+        const postSave = await postRoute(settingsRoute, {
+          action: 'save',
+          project: 'Alpha',
+          selection: { mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash' },
+        });
+        assert.equal(postSave.status, 503, `POST model-settings save for ${damaged}`);
+        assert.equal(json(postSave).error, 'model-preferences-unavailable');
+        const postClearProject = await postRoute(settingsRoute, { action: 'clear', project: 'Alpha' });
+        assert.equal(postClearProject.status, 503, `POST model-settings clear project for ${damaged}`);
+        assert.equal(json(postClearProject).error, 'model-preferences-unavailable');
+        const postClearFragments = await postRoute(settingsRoute, { action: 'clear' });
+        assert.equal(postClearFragments.status, 503, `POST model-settings clear fragments for ${damaged}`);
+        assert.equal(json(postClearFragments).error, 'model-preferences-unavailable');
+
+        const filesLegacy = await getRoute(projectFilesRoute,
+          '/api/code-mentor/project-files?project=Alpha');
+        assert.equal(filesLegacy.status, 503, `GET project-files (legacy) for ${damaged}`);
+        assert.equal(json(filesLegacy).error, 'model-preferences-unavailable');
+        const filesSaved = await getRoute(projectFilesRoute,
+          `/api/code-mentor/project-files?project=Alpha&modelSelection=${encodeURIComponent(JSON.stringify({ mode: 'saved' }))}`);
+        assert.equal(filesSaved.status, 503, `GET project-files (saved) for ${damaged}`);
+        assert.equal(json(filesSaved).error, 'model-preferences-unavailable');
+
+        const aiSaved = await postRoute(aiRoute, {
+          action: 'fix', code: 'print(1)', modelSelection: { mode: 'saved' },
+        });
+        assert.equal(aiSaved.status, 503, `POST ai (saved) for ${damaged}`);
+        assert.equal(json(aiSaved).error, 'model-preferences-unavailable');
+        const aiInherit = await postRoute(aiRoute, {
+          action: 'fix', code: 'print(2)', modelSelection: { mode: 'inherit' },
+        });
+        assert.equal(aiInherit.status, 503, `POST ai (inherit) for ${damaged}`);
+        assert.equal(json(aiInherit).error, 'model-preferences-unavailable');
+        const aiLegacy = await postRoute(aiRoute, { action: 'fix', code: 'print(3)' });
+        assert.equal(aiLegacy.status, 503, `POST ai (legacy) for ${damaged}`);
+        assert.equal(json(aiLegacy).error, 'model-preferences-unavailable');
+
+        const auditSaved = await postRoute(auditRoute, {
+          project: 'Alpha',
+          files: ['src/hello.py'],
+          question: '',
+          modelSelection: { mode: 'saved' },
+        });
+        assert.equal(auditSaved.status, 503, `POST audit (saved) for ${damaged}`);
+        assert.equal(json(auditSaved).error, 'model-preferences-unavailable');
+        const auditLegacy = await postRoute(auditRoute, {
+          project: 'Alpha',
+          files: ['src/hello.py'],
+          question: '',
+        });
+        assert.equal(auditLegacy.status, 503, `POST audit (legacy) for ${damaged}`);
+        assert.equal(json(auditLegacy).error, 'model-preferences-unavailable');
+
+        assert.equal(calls.length, 0, `no model calls for damaged store ${damaged}`);
+        assert.equal(await readFile(file, 'utf8'), damaged,
+          `damaged store must not be rewritten for ${damaged}`);
+      }
+
+      const damaged = '{"version":1}';
+      await writeFile(file, damaged, 'utf8');
+      const filesOnce = await getRoute(projectFilesRoute,
+        `/api/code-mentor/project-files?project=Alpha&modelSelection=${encodeURIComponent(JSON.stringify({
+          mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+        }))}`);
+      assert.equal(filesOnce.status, 200);
+      assert.equal(json(filesOnce).model.source, 'once');
+      assert.equal(calls.length, 0);
+      const aiOnce = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(4)',
+        modelSelection: {
+          mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+        },
+      });
+      assert.equal(aiOnce.status, 200);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].provider, 'openrouter');
+      assert.equal(calls[0].model, 'other/model');
+      const auditOnce = await postRoute(auditRoute, {
+        project: 'Alpha',
+        files: ['src/hello.py'],
+        question: '',
+        modelSelection: {
+          mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low',
+        },
+      });
+      assert.equal(auditOnce.status, 200);
+      assert.equal(calls.length, 2);
+      assert.equal(await readFile(file, 'utf8'), damaged,
+        'one-time selections must not rewrite a damaged store');
+      const stillBroken = await getRoute(settingsRoute,
+        '/api/code-mentor/model-settings?project=Alpha');
+      assert.equal(stillBroken.status, 503);
+
+      await rm(file, { force: true });
+      const missing = await getRoute(settingsRoute, '/api/code-mentor/model-settings');
+      assert.equal(missing.status, 200);
+      assert.equal(json(missing).effective.source, 'dsh');
+      const missingFiles = await getRoute(projectFilesRoute,
+        '/api/code-mentor/project-files?project=Alpha');
+      assert.equal(missingFiles.status, 200);
+      const saveAfterMissing = await postRoute(settingsRoute, {
+        action: 'save',
+        project: 'Alpha',
+        selection: { mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash' },
+      });
+      assert.equal(saveAfterMissing.status, 200);
+      const restored = JSON.parse(await readFile(file, 'utf8'));
+      assert.equal(restored.version, 1);
+      assert.equal(Object.values(restored.scopes)[0].provider, 'deepseek-official');
     } finally {
       mounted.dispose();
     }
