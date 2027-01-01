@@ -24,6 +24,7 @@
     "lib/history.js",
     "lib/authorship.js",
     "lib/model-settings.js",
+    "lib/model-identity.js",
     "lib/coverage.js",
     "lib/evidence.js",
     "lib/locking.js",

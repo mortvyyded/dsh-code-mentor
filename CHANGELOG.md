@@ -16,6 +16,10 @@ All notable changes to this project are documented in this file.
 ### Fixed
 
 - A removed provider, model or unsupported effort is reported as unavailable before any request is sent, instead of falling back silently. Each check freezes its selection, including re-verification requests.
+- Model settings are re-checked by the server before every request: a change made in another tab, or a saved preference that differs from the one the user confirmed, stops the launch with a retry prompt and no model call.
+- A damaged saved preference blocks only its own scope and offers an explicit reset; other scopes stay intact. Missing preferences still inherit the DSH defaults.
+- The published npm package includes every runtime module, and a regression test imports the real packed tarball outside the checkout.
+- The project-audit test uses a portable absolute path so it passes on Linux as well as Windows.
 
 ## [0.3.7] — 2026-12-31
 

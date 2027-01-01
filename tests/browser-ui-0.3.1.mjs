@@ -96,6 +96,14 @@ const loaded = async (lang = 'ru', opts = {}) => {
         return json({ ok: true, report: updated, dashboard: { ok: true } });
       }
       if (k === 'summary') return json(opts.summary || summary);
+      if (k === 'model-settings') return json({
+        dsh: { available: true, selection: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+        catalog: { available: true, providers: [{ id: 'deepseek-official', name: 'DeepSeek Official', models: [{ id: 'deepseek-flash', name: 'DeepSeek Flash' }] }], failures: [] },
+        preference: null,
+        effective: { status: 'ready', source: 'dsh', provider: 'deepseek-official', providerName: 'DeepSeek Official',
+          model: 'deepseek-flash', modelName: 'DeepSeek Flash', reasoningEffort: null, reasoningEffortName: null,
+          reasoningEffortSource: 'unknown', issue: null },
+      });
       if (k === 'projects') return json({ projects: [{ name: 'Demo', path: 'Demo', exists: true }] });
       if (k === 'project-files') return json({ files: opts.partialFiles ? files.slice(0, 3) : files,
         limits: { supported: true, maxTotalChars: 2000000, maxBatches: 16 } });

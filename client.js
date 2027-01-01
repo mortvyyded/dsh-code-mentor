@@ -227,6 +227,9 @@ window.__ModuleLoader__.load({
         modelScopeProject: 'проект',
         modelRefresh: 'Обновить список моделей',
         modelSettingsSavedHint: 'Настройка хранится локально и применяется только к Code Mentor.',
+        modelSourceInvalid: 'Сохранённая настройка повреждена',
+        modelPreferenceInvalid: 'Сохранённая настройка модели повреждена. Выбери модель заново или сбрось её до наследования DSH.',
+        modelResetPreference: 'Сбросить настройку',
         workbenchHint: 'Сначала просмотри изменения. Правки применяются только в редакторе.',
         aiEmptyFix: 'Модель вернула пустое исправление. Код в редакторе не изменён.',
         chatFallback: 'Открыть Code Mentor в чате',
@@ -862,6 +865,9 @@ window.__ModuleLoader__.load({
         modelScopeProject: 'project',
         modelRefresh: 'Refresh model list',
         modelSettingsSavedHint: 'The setting is stored locally and applies to Code Mentor only.',
+        modelSourceInvalid: 'Saved preference is damaged',
+        modelPreferenceInvalid: 'The saved model preference is damaged. Choose a model again or reset it to inherit the DSH default.',
+        modelResetPreference: 'Reset preference',
         workbenchHint: 'Preview edits first. Changes apply only in the editor.',
         aiEmptyFix: 'The model returned an empty fix. The editor code was not changed.',
         chatFallback: 'Open Code Mentor in chat',
@@ -1497,6 +1503,9 @@ window.__ModuleLoader__.load({
         modelScopeProject: '项目',
         modelRefresh: '刷新模型列表',
         modelSettingsSavedHint: '此设置保存在本地，仅应用于 Code Mentor。',
+        modelSourceInvalid: '已保存的设置已损坏',
+        modelPreferenceInvalid: '已保存的模型设置已损坏。请重新选择模型或重置为继承 DSH 默认设置。',
+        modelResetPreference: '重置设置',
         workbenchHint: '先预览修改。改动仅应用于编辑器。',
         aiEmptyFix: '模型返回了空的修复结果。编辑器中的代码未改动。',
         chatFallback: '在聊天中打开 Code Mentor',
@@ -2176,16 +2185,16 @@ window.__ModuleLoader__.load({
       .cm-model-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
       .cm-model-head-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex:none;}
       .cm-model-toggle{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
-      .cm-model-status{font-size:10.5px;color:var(--dsw-alias-label-secondary);}
-      .cm-model-compact{margin:0;font-size:11.5px;line-height:1.45;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;}
+.cm-model-status{font-size:12px;color:var(--dsw-alias-label-secondary);}
+.cm-model-compact{margin:0;font-size:12px;line-height:1.45;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;}
       .cm-model-compact strong{color:var(--dsw-alias-label-primary);}
       .cm-model-compact.is-warning{color:var(--cm-text-warn);}
       .cm-model-status.is-error{color:var(--cm-text-error);}
       .cm-model-controls{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;min-width:0;}
       .cm-model-field{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 150px;}
-      .cm-model-field .cm-select{height:32px;max-width:100%;width:100%;font-size:11.5px;}
-      .cm-model-static{min-height:32px;display:flex;align-items:center;padding:0 10px;border-radius:9px;border:1px dashed var(--dsw-alias-border-l1);font-size:11px;color:var(--dsw-alias-label-secondary);}
-      .cm-model-effective{margin:0;font-size:11.5px;line-height:1.45;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;}
+.cm-model-field .cm-select{height:32px;max-width:100%;width:100%;font-size:12px;}
+.cm-model-static{min-height:32px;display:flex;align-items:center;padding:0 10px;border-radius:9px;border:1px dashed var(--dsw-alias-border-l1);font-size:12px;color:var(--dsw-alias-label-secondary);}
+.cm-model-effective{margin:0;font-size:12px;line-height:1.45;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;}
       .cm-model-effective strong{color:var(--dsw-alias-label-primary);}
       .cm-model-effective.is-warning{color:var(--cm-text-warn);}
       .cm-model-run{overflow-wrap:anywhere;}
@@ -4772,6 +4781,7 @@ window.__ModuleLoader__.load({
             case 'preference-missing': return t('modelIssuePreferenceMissing');
             case 'selection-preference-missing': return t('modelIssuePreferenceMissing');
             case 'model-selection-changed': return t('modelSelectionChanged');
+            case 'model-preference-invalid': return t('modelPreferenceInvalid');
             case 'catalog-unavailable': return t('modelIssueCatalog');
             case 'selection-catalog-unavailable': return t('modelIssueCatalog');
             case 'provider-unavailable': return t('modelIssueProvider');
@@ -5029,9 +5039,10 @@ window.__ModuleLoader__.load({
             : { available: false, providers: [], failures: [] };
           const providers = Array.isArray(catalog.providers) ? catalog.providers : [];
           const preference = payload && payload.preference ? payload.preference : null;
+          const invalidPreference = Boolean(payload && payload.preferenceError);
           const mode = draftMode === 'once' && !runOnce
-            ? (preference ? 'custom' : 'inherit')
-            : (draftMode || (runOnce ? 'once' : (preference ? 'custom' : 'inherit')));
+            ? (preference ? 'custom' : (invalidPreference ? 'invalid' : 'inherit'))
+            : (draftMode || (runOnce ? 'once' : (preference ? 'custom' : (invalidPreference ? 'invalid' : 'inherit'))));
           const selection = mode === 'once' ? runOnce : mode === 'custom' ? (preference || pendingSelection) : null;
           const controlsDisabled = disabled || saving || loading || stale || !payload || Boolean(pendingSelection);
           const currentProviderId = selection ? selection.provider : '';
@@ -5121,7 +5132,7 @@ window.__ModuleLoader__.load({
             if (next === 'inherit') {
               setDraftMode('inherit');
               setPendingSelection(null);
-              if (preference) await clearPreference();
+              if (preference || invalidPreference) await clearPreference();
               setDraftMode(null);
               return;
             }
@@ -5175,6 +5186,7 @@ window.__ModuleLoader__.load({
           const controls = [h('label', { key: 'source', className: 'cm-model-field' },
             h('span', { className: 'cm-audit-label' }, t('modelSettingsSource')),
             h('select', { className: 'cm-select cm-model-select', value: mode, disabled: controlsDisabled, onChange: onModeChange },
+              invalidPreference ? h('option', { value: 'invalid', disabled: true }, t('modelSourceInvalid')) : null,
               h('option', { value: 'inherit' }, t('modelSourceInherit')),
               h('option', { value: 'custom', disabled: !catalog.available || providers.length === 0 }, t(scopeKind === 'project' ? 'modelSourceCustomProject' : 'modelSourceCustom')),
               h('option', { value: 'once', disabled: !catalog.available || providers.length === 0 }, t(scopeKind === 'project' ? 'modelSourceOnceProject' : 'modelSourceOnce'))
@@ -5245,6 +5257,15 @@ window.__ModuleLoader__.load({
                     )) : null)
                   : h(React.Fragment, null,
                     h('div', { className: 'cm-model-controls' }, controls),
+                    invalidPreference ? h('div', { className: 'cm-audit-warning', role: 'alert' },
+                      h('span', null, t('modelPreferenceInvalid')),
+                      h('button', {
+                        type: 'button',
+                        className: 'cm-mini-btn',
+                        disabled: controlsDisabled,
+                        onClick: async () => { await clearPreference(); },
+                      }, t('modelResetPreference'))
+                    ) : null,
                     effectiveBlock,
                     catalog.available === false && effective && effective.issue !== 'catalog-unavailable'
                       ? h('p', { className: 'cm-audit-sub' }, t('modelCatalogUnavailable'))
@@ -5257,7 +5278,8 @@ window.__ModuleLoader__.load({
                         providers: catalog.failures.map(item => item.name || item.id).join(', '),
                       }))
                       : null,
-                    h('p', { className: 'cm-audit-sub' }, t(mode === 'once' ? 'modelOnceHint' : 'modelSettingsSavedHint'))
+                    mode === 'invalid' ? null
+                      : h('p', { className: 'cm-audit-sub' }, t(mode === 'once' ? 'modelOnceHint' : 'modelSettingsSavedHint'))
                   )
               )
           );

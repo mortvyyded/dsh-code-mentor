@@ -197,15 +197,16 @@ test('audit prompts embed the code as data, the focus and coverage warnings', ()
 });
 
 test('parseProjectsMarkdown and loadProjects accept only absolute paths from the table', async () => {
+  const demoPath = path.resolve('demo-project');
   const parsed = parseProjectsMarkdown([
     '| Проект | Путь | Описание |',
     '|---|---|---|',
-    '| `MailHub` | `C:\\work\\mailhub` | Почта |',
+    `| \`Demo\` | \`${demoPath}\` | Демо |`,
     '| Relative | `mailhub` | Нельзя |',
   ].join('\n'));
   assert.equal(parsed.length, 1);
-  assert.equal(parsed[0].name, 'MailHub');
-  assert.equal(parsed[0].description, 'Почта');
+  assert.equal(parsed[0].name, 'Demo');
+  assert.equal(parsed[0].description, 'Демо');
 
   const root = await mkdtemp(path.join(await realpath(tmpdir()), 'code-mentor-projects-'));
   try {

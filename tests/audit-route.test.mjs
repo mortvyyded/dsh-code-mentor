@@ -162,6 +162,179 @@ test('project audit uses a one-time model selection without saving a project pre
   });
 });
 
+test('project audit rejects stale model expectations before any model call', async () => {
+  await withProject(async ({ workspace }) => {
+    const calls = [];
+    const catalog = {
+      default: { provider: 'mock', model: 'mock-1' },
+      routableProviders: ['mock', 'deepseek-official', 'openrouter'],
+      groups: [
+        { id: 'mock', name: 'Mock', models: [{ id: 'mock-1', name: 'Mock One' }] },
+        {
+          id: 'deepseek-official',
+          name: 'DeepSeek Official',
+          models: [
+            { id: 'deepseek-chat', name: 'DeepSeek Chat' },
+            {
+              id: 'deepseek-flash',
+              name: 'DeepSeek Flash',
+              reasoning: {
+                efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }],
+                defaultEffort: 'high',
+              },
+            },
+          ],
+        },
+        {
+          id: 'openrouter',
+          name: 'OpenRouter',
+          models: [{
+            id: 'other/model',
+            name: 'Other Model',
+            reasoning: { efforts: [{ id: 'medium', name: 'Medium' }] },
+          }],
+        },
+      ],
+    };
+    const llm = {
+      stream(options) {
+        calls.push(options);
+        return (async function* () {
+          yield { type: 'text-delta', index: 0, text: MODEL_ONE_BATCH_TEXT };
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })();
+      },
+      async resolveModelInfo() {
+        return { context: { contextWindow: 128000 } };
+      },
+    };
+    const services = {
+      llm,
+      agentDefaultModel: { currentSelection: () => ({ provider: 'mock', model: 'mock-1' }) },
+      modelController: { catalog: async () => catalog },
+    };
+    const routes = mount(workspace, services);
+    const byPath = Object.fromEntries(routes.map(route => [route.path, route]));
+    const auditRoute = byPath['/api/code-mentor/audit'];
+    const settingsRoute = byPath['/api/code-mentor/model-settings'];
+    const base = { project: 'Demo', files: ['src/hello.py'], question: '' };
+    const savePreference = selection => callJson(settingsRoute, 'POST', '/api/code-mentor/model-settings', {
+      action: 'save', project: 'Demo', selection,
+    });
+    const clearPreference = () => callJson(settingsRoute, 'POST', '/api/code-mentor/model-settings', {
+      action: 'clear', project: 'Demo',
+    });
+
+    assert.equal((await savePreference({
+      mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+    })).status, 200);
+    const staleInherit = await callSse(auditRoute, {
+      ...base,
+      modelSelection: { mode: 'inherit', provider: 'mock', model: 'mock-1', reasoningEffort: null },
+    });
+    assert.equal(staleInherit.status, 409);
+    assert.equal(JSON.parse(staleInherit.raw).error, 'model-selection-changed');
+    assert.equal(calls.length, 0);
+
+    const staleSaved = await callSse(auditRoute, {
+      ...base,
+      modelSelection: {
+        mode: 'saved', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low',
+      },
+    });
+    assert.equal(staleSaved.status, 409);
+    assert.equal(JSON.parse(staleSaved.raw).error, 'model-selection-changed');
+    assert.equal(calls.length, 0);
+
+    const staleEffort = await callSse(auditRoute, {
+      ...base,
+      modelSelection: {
+        mode: 'saved', provider: 'openrouter', model: 'other/model', reasoningEffort: 'low',
+      },
+    });
+    assert.equal(staleEffort.status, 409);
+    assert.equal(JSON.parse(staleEffort.raw).error, 'model-selection-changed');
+    assert.equal(calls.length, 0);
+
+    assert.equal((await savePreference({
+      mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low',
+    })).status, 200);
+    const replacedSaved = await callSse(auditRoute, {
+      ...base,
+      modelSelection: {
+        mode: 'saved', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+      },
+    });
+    assert.equal(replacedSaved.status, 409);
+    assert.equal(JSON.parse(replacedSaved.raw).error, 'model-selection-changed');
+    assert.equal(calls.length, 0);
+
+    assert.equal((await clearPreference()).status, 200);
+    const savedAfterClear = await callSse(auditRoute, {
+      ...base,
+      modelSelection: {
+        mode: 'saved', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low',
+      },
+    });
+    assert.equal(savedAfterClear.status, 409);
+    assert.equal(JSON.parse(savedAfterClear.raw).error, 'model-selection-changed');
+    assert.equal(calls.length, 0);
+    const missingSaved = await callSse(auditRoute, {
+      ...base,
+      modelSelection: { mode: 'saved' },
+    });
+    assert.equal(missingSaved.status, 409);
+    assert.equal(JSON.parse(missingSaved.raw).error, 'selection-preference-missing');
+    assert.equal(calls.length, 0);
+
+    services.agentDefaultModel.currentSelection = () => ({
+      provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+    });
+    const staleGlobal = await callSse(auditRoute, {
+      ...base,
+      modelSelection: { mode: 'inherit', provider: 'mock', model: 'mock-1', reasoningEffort: null },
+    });
+    assert.equal(staleGlobal.status, 409);
+    assert.equal(JSON.parse(staleGlobal.raw).error, 'model-selection-changed');
+    assert.equal(calls.length, 0);
+
+    const matchingInherit = await callSse(auditRoute, {
+      ...base,
+      modelSelection: {
+        mode: 'inherit', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+      },
+    });
+    assert.equal(matchingInherit.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].provider, 'openrouter');
+    assert.equal(calls[0].model, 'other/model');
+    assert.equal(calls[0].reasoningEffort, 'medium');
+    const inheritDone = matchingInherit.events.find(event => event.type === 'done');
+    assert.ok(inheritDone && inheritDone.saved);
+
+    assert.equal((await savePreference({
+      mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low',
+    })).status, 200);
+    const once = await callSse(auditRoute, {
+      ...base,
+      modelSelection: {
+        mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+      },
+    });
+    assert.equal(once.status, 200);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].provider, 'openrouter');
+    assert.equal(calls[1].model, 'other/model');
+    assert.equal(calls[1].reasoningEffort, 'medium');
+    const preparing = once.events.find(event => event.type === 'progress' && event.phase === 'preparing');
+    assert.equal(preparing.model.source, 'once');
+    const projectSettings = await callJson(settingsRoute, 'GET',
+      '/api/code-mentor/model-settings?project=Demo');
+    assert.equal(projectSettings.json.preference.provider, 'deepseek-official',
+      'one-time audit must not overwrite the saved project preference');
+  });
+});
+
 test('project-files recomputes audit limits for one-time models in both directions', async () => {
   await withProject(async ({ workspace, project }) => {
     const calls = [];
@@ -686,6 +859,131 @@ test('project audit sends review context and accepts a confirmed candidate only 
     assert.match(done.finalReport, /- \*\*Исправление:\*\* Исключить вызов/);
     assert.match(done.finalReport, /Цитата перепроверки: \x60src\/hello\.py:\d+–\d+\x60/);
     assert.match(done.finalReport, /токенов провайдера: 10/);
+  });
+});
+
+test('project audit keeps invalid review decisions as unresolved and counts them as rejected replies', async () => {
+  await withProject(async ({ workspace, project }) => {
+    await writeFile(path.join(project, 'src', 'hello.py'),
+      'def press(ammo, shots=0):\n    if ammo <= 0:\n        shots += 1\n', 'utf8');
+    const grounded = singleCandidate({
+      claim: 'При пустом магазине растёт счётчик выстрелов',
+      precondition: 'ammo <= 0',
+      action: 'shots += 1',
+      effect: 'Счётчик shots увеличивается',
+      evidence: [{ path: 'src/hello.py', from: 3, to: 3, quote: '        shots += 1' }],
+    });
+    const other = singleCandidate({
+      claim: 'При пустом магазине счётчик не меняется',
+      precondition: 'ammo <= 0',
+      action: 'shots += 1',
+      effect: 'Счётчик shots остаётся прежним',
+      evidence: [{ path: 'src/hello.py', from: 3, to: 3, quote: '        shots += 1' }],
+    });
+    const calls = [];
+    const llm = {
+      stream(options) {
+        calls.push(options);
+        const text = promptText(options);
+        return (async function* () {
+          if (options.system.includes('Ты повторно проверяешь')) {
+            const ids = [...text.matchAll(/"id":"(C\d+)"/g)].map(match => match[1]);
+            assert.equal(ids.length, 2);
+            yield { type: 'usage', inputTokens: 5, outputTokens: 4, totalTokens: 9 };
+            yield {
+              type: 'text-delta',
+              index: 0,
+              text: reviewBlock([
+                {
+                  id: ids[0],
+                  decision: 'confirmed',
+                  reason: 'Строка shots += 1 увеличивает счётчик',
+                  refs: [{ path: 'src/hello.py', from: 3, to: 3, quote: '        shots += 1' }],
+                  missing: '',
+                },
+                {
+                  id: ids[1],
+                  decision: 'dismissed',
+                  reason: 'Неподдерживаемое решение проверки',
+                  refs: [],
+                  missing: '',
+                },
+              ]),
+            };
+          } else {
+            yield { type: 'text-delta', index: 0, text: `# Отчёт\n\n${candidateBlock([grounded, other])}` };
+          }
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })();
+      },
+    };
+    const routes = mount(workspace, { llm, ...SMALL_CONTEXT });
+    const auditRoute = routes.find(route => route.path === '/api/code-mentor/audit');
+    const audit = await callSse(auditRoute, {
+      project: 'Demo', files: ['src/hello.py'], question: '', verifySevere: true,
+    });
+    assert.equal(audit.status, 200);
+    assert.equal(calls.length, 2);
+    const done = audit.events.find(event => event.type === 'done');
+    assert.ok(done && done.saved);
+    const confirmedItem = done.evidence.items.find(item => item.claim === grounded.claim);
+    const invalidItem = done.evidence.items.find(item => item.claim === other.claim);
+    assert.equal(confirmedItem.status, 'verified_code');
+    assert.equal(invalidItem.status, 'needs_check');
+    assert.equal(invalidItem.reason, 'invalid-decision');
+    assert.equal(done.evidence.counts.verified_code, 1);
+    assert.equal(done.evidence.verification.processed, 1);
+    assert.equal(done.evidence.verification.rejected, 1);
+    assert.equal(done.evidence.verification.answered, 2);
+    assert.equal(done.evidence.verification.remaining, 1);
+    assert.equal(done.evidence.verification.unanswered, 0);
+    assert.notEqual(done.evidence.verification.status, 'complete');
+    assert.match(done.finalReport, /Требуется проверка/);
+  });
+});
+
+test('project audit counts an unparsed review reply as unanswered and keeps the finding unresolved', async () => {
+  await withProject(async ({ workspace, project }) => {
+    await writeFile(path.join(project, 'src', 'hello.py'),
+      'def press(ammo, shots=0):\n    if ammo <= 0:\n        shots += 1\n', 'utf8');
+    const grounded = singleCandidate({
+      claim: 'При пустом магазине растёт счётчик выстрелов',
+      precondition: 'ammo <= 0',
+      action: 'shots += 1',
+      effect: 'Счётчик shots увеличивается',
+      evidence: [{ path: 'src/hello.py', from: 3, to: 3, quote: '        shots += 1' }],
+    });
+    const calls = [];
+    const llm = {
+      stream(options) {
+        calls.push(options);
+        return (async function* () {
+          if (options.system.includes('Ты повторно проверяешь')) {
+            yield { type: 'text-delta', index: 0, text: 'Это не структурированный ответ ревью.' };
+          } else {
+            yield { type: 'text-delta', index: 0, text: `# Отчёт\n\n${candidateBlock([grounded])}` };
+          }
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })();
+      },
+    };
+    const routes = mount(workspace, { llm, ...SMALL_CONTEXT });
+    const auditRoute = routes.find(route => route.path === '/api/code-mentor/audit');
+    const audit = await callSse(auditRoute, {
+      project: 'Demo', files: ['src/hello.py'], question: '', verifySevere: true,
+    });
+    assert.equal(audit.status, 200);
+    assert.equal(calls.length, 2);
+    const done = audit.events.find(event => event.type === 'done');
+    assert.ok(done && done.saved);
+    assert.equal(done.evidence.verification.processed, 0);
+    assert.equal(done.evidence.verification.rejected, 0);
+    assert.equal(done.evidence.verification.answered, 0);
+    assert.equal(done.evidence.verification.unanswered, 1);
+    assert.notEqual(done.evidence.verification.status, 'complete');
+    assert.equal(done.evidence.items[0].status, 'needs_check');
+    assert.equal(done.evidence.counts.verified_code, 0);
+    assert.match(done.finalReport, /Требуется проверка/);
   });
 });
 

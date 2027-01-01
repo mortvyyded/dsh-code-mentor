@@ -295,7 +295,10 @@ test('AI route aborts the model signal when the browser closes the connection', 
   try {
     const response = responseMock();
     const pending = aiRoute.handler(requestStream({ action: 'fix', code: 'x = 1' }), response);
-    await new Promise(resolve => setImmediate(resolve));
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if (eventsOf(response).some(event => event.type === 'delta')) break;
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
     response.destroyed = true;
     response.listeners.close();
     await pending;

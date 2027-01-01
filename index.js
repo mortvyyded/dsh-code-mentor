@@ -158,6 +158,7 @@ const englishErrors = {
   'selection-effort-unsupported': 'The selected model does not support reasoning effort. Clear the effort or choose another model.',
   'selection-effort-unavailable': 'The selected reasoning effort is no longer available for this model. Choose another effort.',
   'model-selection-changed': 'The model settings changed before launch. Review the selected model and try again.',
+  'model-preference-invalid': 'The saved model preference is damaged. Choose a model again or reset it to inherit the DSH default.',
   'model-preferences-unavailable': 'Could not read or save model settings. Check access to the plugin data folder and try again.',
   'summary-unavailable': 'Could not load progress.',
   'projects-unavailable': 'Could not load the project list.',
@@ -201,6 +202,7 @@ const chineseErrors = {
   'selection-effort-unsupported': '所选模型不支持推理强度。请清除该选项或选择其他模型。',
   'selection-effort-unavailable': '此模型已不再提供所选推理强度。请选择其他强度。',
   'model-selection-changed': '启动前模型设置已更改。请检查所选模型后重试。',
+  'model-preference-invalid': '已保存的模型设置已损坏。请重新选择模型或重置为继承 DSH 默认设置。',
   'model-preferences-unavailable': '无法读取或保存模型设置。请检查插件数据文件夹的访问权限后重试。',
   'summary-unavailable': '无法加载进度。',
   'projects-unavailable': '无法加载项目列表。',
@@ -238,6 +240,7 @@ const russianModelErrors = Object.freeze({
   'selection-effort-unsupported': 'Выбранная модель не поддерживает Reasoning Effort. Сбрось этот параметр или выбери другую модель.',
   'selection-effort-unavailable': 'Выбранный Reasoning Effort больше недоступен для этой модели. Выбери другое значение.',
   'model-selection-changed': 'Настройки модели изменились до запуска. Проверь выбранную модель и повтори.',
+  'model-preference-invalid': 'Сохранённая настройка модели повреждена. Выбери модель заново или сбрось настройку до наследования DSH.',
   'model-preferences-unavailable': 'Не удалось прочитать или сохранить настройки модели. Проверь доступ к папке данных плагина и повтори.',
   'model-unavailable': 'В DSH не выбрана модель по умолчанию. Выбери модель и повтори.',
   'ai-unavailable': 'Встроенный ИИ недоступен: не найден сервис модели DSH. Открой Code Mentor в чате и повтори запрос там.',
@@ -563,9 +566,28 @@ async function resolveModelForScope({ sctx, workspacePath, scope, request }) {
   }
   const dshRead = readDshSelection(services.defaultModel);
   const requestSelection = validated.selection;
+  const hasExpectation = requestSelection.provider !== undefined
+    || requestSelection.model !== undefined
+    || requestSelection.reasoningEffort !== undefined;
+  let preferenceState = { scopes: {}, invalidScopes: [] };
+  if ((requestSelection.mode === 'inherit' || requestSelection.mode === 'saved') && scope) {
+    try {
+      preferenceState = await readPreferencesStrict(workspacePath);
+    } catch {
+      return { ok: false, status: 503, error: 'model-preferences-unavailable' };
+    }
+    if (scope && preferenceState.invalidScopes.includes(scope)) {
+      return { ok: false, status: 409, error: 'model-preference-invalid' };
+    }
+  }
   if (requestSelection.mode === 'inherit') {
     if (!dshRead.ok) {
       return { ok: false, status: dshRead.status, error: dshRead.error };
+    }
+    // A saved preference that appeared after the client loaded its settings must
+    // not silently change the model that the user confirmed.
+    if (scope && hasExpectation && preferenceState.scopes[scope]) {
+      return { ok: false, status: 409, error: 'model-selection-changed' };
     }
     // The catalog is optional for inheritance: it only resolves display names
     // and the provider-default Reasoning Effort. A catalog failure must never
@@ -595,14 +617,13 @@ async function resolveModelForScope({ sctx, workspacePath, scope, request }) {
   }
   let saved = null;
   if (requestSelection.mode === 'saved') {
-    try {
-      const preferences = scope ? await readPreferencesStrict(workspacePath) : { version: 1, scopes: {} };
-      saved = scope ? preferences.scopes[scope] || null : null;
-    } catch {
-      return { ok: false, status: 503, error: 'model-preferences-unavailable' };
-    }
+    saved = scope ? preferenceState.scopes[scope] || null : null;
     if (!saved) {
-      return { ok: false, status: 409, error: 'selection-preference-missing' };
+      return {
+        ok: false,
+        status: 409,
+        error: hasExpectation ? 'model-selection-changed' : 'selection-preference-missing',
+      };
     }
   }
   const catalog = await loadModelCatalog({
@@ -639,7 +660,10 @@ async function resolveModelForScope({ sctx, workspacePath, scope, request }) {
 async function buildModelSettingsPayload({ sctx, workspacePath, scope }) {
   const services = modelServices(sctx);
   const dshRead = readDshSelection(services.defaultModel);
-  const preferences = scope ? await readPreferencesStrict(workspacePath) : { version: 1, scopes: {} };
+  const preferences = scope
+    ? await readPreferencesStrict(workspacePath)
+    : { version: 1, scopes: {}, invalidScopes: [], rawScopes: {} };
+  const invalidPreference = Boolean(scope && preferences.invalidScopes.includes(scope));
   const saved = scope ? preferences.scopes[scope] || null : null;
   const catalog = await loadModelCatalog({
     llm: services.llm,
@@ -653,7 +677,20 @@ async function buildModelSettingsPayload({ sctx, workspacePath, scope }) {
     request: saved ? { mode: 'saved' } : { mode: 'inherit' },
   });
   let effective;
-  if (resolved.ok) {
+  if (invalidPreference) {
+    effective = {
+      status: 'unavailable',
+      source: 'saved',
+      provider: null,
+      providerName: null,
+      model: null,
+      modelName: null,
+      reasoningEffort: null,
+      reasoningEffortName: null,
+      reasoningEffortSource: 'unknown',
+      issue: 'model-preference-invalid',
+    };
+  } else if (resolved.ok) {
     effective = resolved.effective;
   } else if (saved) {
     effective = unavailableEffective({ saved, catalog, error: resolved.error });
@@ -693,6 +730,7 @@ async function buildModelSettingsPayload({ sctx, workspacePath, scope }) {
       reasoningEffort: saved.reasoningEffort ?? null,
       updatedAt: saved.updatedAt,
     } : null,
+    preferenceError: invalidPreference ? 'model-preference-invalid' : null,
     effective,
   };
 }
@@ -990,6 +1028,11 @@ export function apply(ctx, config = {}) {
           });
           return;
         }
+        const controller = new AbortController();
+        const onClose = () => {
+          if (!response.writableEnded) controller.abort();
+        };
+        if (typeof response.on === 'function') response.on('close', onClose);
         let body;
         try {
           body = await readJsonBody(request);
@@ -1016,6 +1059,7 @@ export function apply(ctx, config = {}) {
           });
           return;
         }
+        if (controller.signal.aborted) return;
 
         const model = await resolveModelForScope({
           sctx,
@@ -1033,6 +1077,7 @@ export function apply(ctx, config = {}) {
           });
           return;
         }
+        if (controller.signal.aborted) return;
         const llm = model.llm;
         const selection = model.selection;
         const contextWindow = model.contextWindow;
@@ -1044,12 +1089,6 @@ export function apply(ctx, config = {}) {
           'x-accel-buffering': 'no',
         });
         writeEvent(response, { type: 'start', model: model.effective });
-
-        const controller = new AbortController();
-        const onClose = () => {
-          if (!response.writableEnded) controller.abort();
-        };
-        if (typeof response.on === 'function') response.on('close', onClose);
 
         let failure = null;
         let failureCode = '';
@@ -1231,7 +1270,14 @@ export function apply(ctx, config = {}) {
             try {
               const preferences = scope
                 ? await readPreferencesStrict(workspacePath)
-                : { version: 1, scopes: {} };
+                : { version: 1, scopes: {}, invalidScopes: [] };
+              if (scope && preferences.invalidScopes.includes(scope)) {
+                sendJson(response, 409, {
+                  error: 'model-preference-invalid',
+                  message: localizedModelError('model-preference-invalid', locale),
+                });
+                return;
+              }
               saved = scope ? preferences.scopes[scope] || null : null;
             } catch {
               sendJson(response, 503, {

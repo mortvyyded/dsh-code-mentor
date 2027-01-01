@@ -64,6 +64,14 @@ const loaded = async () => {
       const u = new URL(url, 'https://test.invalid');
       const k = u.pathname.split('/').pop();
       if (k === 'summary') return json({ projectCount: 1, total: 1 });
+      if (k === 'model-settings') return json({
+        dsh: { available: true, selection: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+        catalog: { available: true, providers: [{ id: 'deepseek-official', name: 'DeepSeek Official', models: [{ id: 'deepseek-flash', name: 'DeepSeek Flash' }] }], failures: [] },
+        preference: null,
+        effective: { status: 'ready', source: 'dsh', provider: 'deepseek-official', providerName: 'DeepSeek Official',
+          model: 'deepseek-flash', modelName: 'DeepSeek Flash', reasoningEffort: null, reasoningEffortName: null,
+          reasoningEffortSource: 'unknown', issue: null },
+      });
       if (k === 'projects') return json({ projects: [{ name: 'Demo', path: 'Demo', exists: true }] });
       if (k === 'project-files') return json({ files, limits: { supported: true, maxTotalChars: 2000000, maxBatches: 16 } });
       if (k === 'audits') return json({ audits: [auditItem] });

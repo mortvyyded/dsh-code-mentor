@@ -657,11 +657,11 @@ test('stale inherited and saved model expectations are rejected before calling t
           mode: 'inherit', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
         },
       });
-      assert.equal(matchingInherit.status, 200);
-      assert.equal(calls.length, 2);
-      assert.equal(calls[1].provider, 'openrouter');
-      assert.equal(calls[1].model, 'other/model');
-      assert.equal(calls[1].reasoningEffort, 'medium');
+      // Once a project preference exists, an inherited selection prepared
+      // before it was saved is stale even when the DSH default happens to match.
+      assert.equal(matchingInherit.status, 409);
+      assert.equal(json(matchingInherit).error, 'model-selection-changed');
+      assert.equal(calls.length, 1);
     } finally {
       mounted.dispose();
     }
@@ -678,6 +678,179 @@ test('model-settings GET reports broken preferences instead of returning an empt
       const response = await getRoute(mounted.route('model-settings'), '/api/code-mentor/model-settings');
       assert.equal(response.status, 500);
       assert.equal(json(response).error, 'model-settings-unavailable');
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
+test('invalid preference entries are isolated to one scope and can be reset', async () => {
+  await withTemp(async root => {
+    const projectA = path.join(root, 'project-alpha');
+    const projectB = path.join(root, 'project-beta');
+    await mkdir(projectA, { recursive: true });
+    await mkdir(projectB, { recursive: true });
+    const { services, calls } = fakeServices();
+    const mounted = await mount(services, root);
+    try {
+      const settingsRoute = mounted.route('model-settings');
+      const aiRoute = mounted.route('ai');
+      const file = preferenceFilePath(root);
+      const saveA = await postRoute(settingsRoute, {
+        action: 'save',
+        projectPath: projectA,
+        selection: { mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium' },
+      });
+      assert.equal(saveA.status, 200);
+      const saveB = await postRoute(settingsRoute, {
+        action: 'save',
+        projectPath: projectB,
+        selection: { mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low' },
+      });
+      assert.equal(saveB.status, 200);
+      const original = JSON.parse(await readFile(file, 'utf8'));
+      const keyA = Object.entries(original.scopes).find(([, value]) => value.provider === 'openrouter')[0];
+      const keyB = Object.entries(original.scopes).find(([, value]) => value.provider === 'deepseek-official')[0];
+      assert.ok(keyA && keyB && keyA !== keyB);
+      const validA = original.scopes[keyA];
+      const variants = [
+        { ...validA, provider: '../escape' },
+        { ...validA, model: 'C:/Users/example/model' },
+        { ...validA, reasoningEffort: { bad: true } },
+        { ...validA, updatedAt: 'not-a-date' },
+        ['openrouter', 'other/model'],
+        'broken',
+        null,
+      ];
+      for (const variant of variants) {
+        const written = JSON.stringify({ ...original, scopes: { ...original.scopes, [keyA]: variant } });
+        await writeFile(file, written, 'utf8');
+        const damagedA = json(await getRoute(settingsRoute,
+          `/api/code-mentor/model-settings?projectPath=${encodeURIComponent(projectA)}`));
+        assert.equal(damagedA.preference, null);
+        assert.equal(damagedA.preferenceError, 'model-preference-invalid');
+        assert.equal(damagedA.effective.status, 'unavailable');
+        assert.equal(damagedA.effective.issue, 'model-preference-invalid');
+        const healthyB = json(await getRoute(settingsRoute,
+          `/api/code-mentor/model-settings?projectPath=${encodeURIComponent(projectB)}`));
+        assert.equal(healthyB.preferenceError, null);
+        assert.equal(healthyB.preference.provider, 'deepseek-official');
+        assert.equal(healthyB.effective.status, 'ready');
+        assert.equal(await readFile(file, 'utf8'), written, 'reading settings must not rewrite damaged entries');
+      }
+
+      await writeFile(file, JSON.stringify({
+        ...original,
+        scopes: { ...original.scopes, [keyA]: { ...validA, provider: '../escape' } },
+      }), 'utf8');
+      const repairedSave = await postRoute(settingsRoute, {
+        action: 'save',
+        projectPath: projectA,
+        selection: { mode: 'once', provider: 'openrouter', model: 'other/model' },
+      });
+      assert.equal(repairedSave.status, 200);
+      assert.equal(json(repairedSave).preferenceError, null);
+      assert.equal(json(repairedSave).effective.status, 'ready');
+      const resetA = await postRoute(settingsRoute, { action: 'clear', projectPath: projectA });
+      assert.equal(resetA.status, 200);
+      assert.equal(json(resetA).preference, null);
+      assert.equal(json(resetA).effective.status, 'ready');
+      assert.equal(json(resetA).effective.source, 'dsh');
+      const afterA = JSON.parse(await readFile(file, 'utf8'));
+      assert.equal(keyA in afterA.scopes, false);
+      assert.equal(afterA.scopes[keyB].provider, 'deepseek-official');
+
+      await writeFile(file, JSON.stringify({
+        ...original,
+        scopes: { ...original.scopes, [FRAGMENTS_SCOPE]: { provider: 'C:/Users/example/provider', model: 'x' } },
+      }), 'utf8');
+      const damagedFragments = json(await getRoute(settingsRoute, '/api/code-mentor/model-settings'));
+      assert.equal(damagedFragments.preference, null);
+      assert.equal(damagedFragments.preferenceError, 'model-preference-invalid');
+      assert.equal(damagedFragments.effective.issue, 'model-preference-invalid');
+      const inheritBlocked = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(1)',
+        modelSelection: {
+          mode: 'inherit', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: null,
+        },
+      });
+      assert.equal(inheritBlocked.status, 409);
+      assert.equal(json(inheritBlocked).error, 'model-preference-invalid');
+      assert.equal(calls.length, 0);
+      const onceAllowed = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(2)',
+        modelSelection: {
+          mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+        },
+      });
+      assert.equal(onceAllowed.status, 200);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].provider, 'openrouter');
+      const projectBStill = json(await getRoute(settingsRoute,
+        `/api/code-mentor/model-settings?projectPath=${encodeURIComponent(projectB)}`));
+      assert.equal(projectBStill.effective.status, 'ready');
+      const resetFragments = await postRoute(settingsRoute, { action: 'clear' });
+      assert.equal(resetFragments.status, 200);
+      assert.equal(json(resetFragments).preferenceError, null);
+      assert.equal(json(resetFragments).effective.source, 'dsh');
+      const finalPrefs = JSON.parse(await readFile(file, 'utf8'));
+      assert.equal(FRAGMENTS_SCOPE in finalPrefs.scopes, false);
+      assert.equal(finalPrefs.scopes[keyB].provider, 'deepseek-official');
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
+test('saved preferences that disappear or change are rejected before calling the model', async () => {
+  await withTemp(async root => {
+    const { services, calls } = fakeServices();
+    const mounted = await mount(services, root);
+    try {
+      const settingsRoute = mounted.route('model-settings');
+      const aiRoute = mounted.route('ai');
+      await postRoute(settingsRoute, {
+        action: 'save',
+        selection: { mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium' },
+      });
+      await postRoute(settingsRoute, {
+        action: 'save',
+        selection: { mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low' },
+      });
+      const staleSaved = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(1)',
+        modelSelection: {
+          mode: 'saved', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+        },
+      });
+      assert.equal(staleSaved.status, 409);
+      assert.equal(json(staleSaved).error, 'model-selection-changed');
+      assert.equal(calls.length, 0);
+
+      const cleared = await postRoute(settingsRoute, { action: 'clear' });
+      assert.equal(cleared.status, 200);
+      const staleAfterClear = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(2)',
+        modelSelection: {
+          mode: 'saved', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'low',
+        },
+      });
+      assert.equal(staleAfterClear.status, 409);
+      assert.equal(json(staleAfterClear).error, 'model-selection-changed');
+      assert.equal(calls.length, 0);
+
+      const missingSaved = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(3)',
+        modelSelection: { mode: 'saved' },
+      });
+      assert.equal(missingSaved.status, 409);
+      assert.equal(json(missingSaved).error, 'selection-preference-missing');
+      assert.equal(calls.length, 0);
     } finally {
       mounted.dispose();
     }

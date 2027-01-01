@@ -69,6 +69,14 @@ const load = async (lang, theme, width, height, windowWidth, zoom) => {
     window.fetch = async (url) => {
       const k = new URL(url, 'https://test.invalid').pathname.split('/').pop();
       if (k === 'summary') return json(summary);
+      if (k === 'model-settings') return json({
+        dsh: { available: true, selection: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+        catalog: { available: true, providers: [{ id: 'deepseek-official', name: 'DeepSeek Official', models: [{ id: 'deepseek-flash', name: 'DeepSeek Flash' }] }], failures: [] },
+        preference: null,
+        effective: { status: 'ready', source: 'dsh', provider: 'deepseek-official', providerName: 'DeepSeek Official',
+          model: 'deepseek-flash', modelName: 'DeepSeek Flash', reasoningEffort: null, reasoningEffortName: null,
+          reasoningEffortSource: 'unknown', issue: null },
+      });
       if (k === 'projects') return json({ projects: [{ name: 'Demo', path: 'Demo', exists: true }] });
       if (k === 'project-files') return json({ files, limits: { supported: true, maxTotalChars: 2000000, maxBatches: 16 } });
       if (k === 'audits') return json({ audits: [auditItem] });
@@ -161,6 +169,7 @@ for (const width of [720, 1120]) {
   try {
     const p = await load('ru', 'dark', width, 900, width, 100);
     await p.locator('.cm-tab').nth(1).click();
+    await p.locator('.cm-view-tabs button').nth(1).click();
     await p.locator('.cm-chart').waitFor();
     await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     const chart = await p.evaluate(() => {
@@ -194,6 +203,7 @@ for (const [lang, theme, width] of [['ru', 'dark', 720], ['ru', 'dark', 1120], [
     await p.screenshot({ path: file });
     out.screenshots.push(path.basename(file));
     await p.locator('.cm-tab').nth(1).click();
+    await p.locator('.cm-view-tabs button').nth(1).click();
     await p.locator('.cm-chart').waitFor();
     await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     const file2 = path.join(D, `geometry-${LABEL}-progress-${lang}-${theme}-${width}.png`);
