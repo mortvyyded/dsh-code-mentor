@@ -68,9 +68,10 @@ async function withWorkspace(rows, fn) {
 test('registers summary, AI, audit and history routes with required auth', async () => {
   await withWorkspace([], async root => {
     const { routes, dispose } = mount(root);
-    assert.equal(routes.length, 11);
+    assert.equal(routes.length, 12);
     assert.deepEqual(routes.map(route => route.path), [
       '/api/code-mentor/summary',
+      '/api/code-mentor/model-settings',
       '/api/code-mentor/ai',
       '/api/code-mentor/projects',
       '/api/code-mentor/project-files',

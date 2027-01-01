@@ -32,14 +32,20 @@ Open **Code Mentor → Check snippet → Buggy sample → Check and fix**. Inspe
 
 ## Privacy and limits
 
-- **Local scan, explicit selection.** The scanner reads eligible project files locally to build the file list and coverage. Only the selected files and your task are sent to the model configured in DSH.
+- **Local scan, explicit selection.** The scanner reads eligible project files locally to build the file list and coverage. Only the selected files and your task are sent to the selected model (by default, the DSH default model).
 - **Extra requests are opt-in.** Re-verification of severe findings can send additional excerpts from the selected files and use up to three extra model requests. Quote matching checks evidence against a snapshot — it does not replace tests.
 - **Your workspace stays private.** Reports may contain excerpts from source files; keep the workspace private and review file selection before sending code that may contain secrets.
 - **AI can make mistakes.** Review every proposed edit, finding and rating and run your own tests before relying on them. Code Mentor does not replace tests or human review.
 
+## Model and Reasoning Effort
+
+By default, Code Mentor uses the DSH default model and Reasoning Effort. In snippet check and project audit you can choose a provider, model and Reasoning Effort from the live catalogue provided by DSH, or keep inheriting the DSH defaults. Individual choices are stored locally for fragments or separately for each project, so switching projects does not overwrite other preferences.
+
+The effective selection is shown before launch, while a check is running, and in reports, history and the saved report view. Inherited settings follow later changes to the DSH default; saved choices stay unchanged. If a saved provider, model or effort is no longer available, Code Mentor marks it as unavailable and stops before sending the request instead of silently substituting another model. Each check freezes its selection at launch, so all model calls of that check, including re-verification of severe findings, use the same provider, model and effort. Preferences are kept in the project's `progress/model-preferences.json` (or the selected workspace for fragments).
+
 ## See it in action
 
-Version 0.3.7 · Synthetic data and simulated model responses. A new profile starts empty.
+Version 0.4.0 · Synthetic data and simulated model responses. A new profile starts empty.
 
 ### Preview a fix before applying it
 

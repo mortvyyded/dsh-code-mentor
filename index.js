@@ -44,6 +44,18 @@ import {
 } from './lib/history.js';
 import { buildLaunchProvenance } from './lib/authorship.js';
 import {
+  FRAGMENTS_SCOPE,
+  clearScopePreference,
+  loadModelCatalog,
+  normalizeSelection,
+  projectScopeKey,
+  readPreferences,
+  resolveEffective,
+  saveScopePreference,
+  unavailableEffective,
+  validateModelSelection,
+} from './lib/model-settings.js';
+import {
   MAX_REVIEW_ATTEMPTS,
   MAX_REVIEW_GROUPS,
   applyReviews,
@@ -137,6 +149,15 @@ const englishErrors = {
   'self-score-conflict': 'A separate self-rating already exists.',
   'ai-unavailable': 'The DSH model service is unavailable.',
   'model-unavailable': 'Choose a default model in DSH.',
+  'invalid-model-settings': 'Invalid model settings request.',
+  'invalid-model-selection': 'Choose a provider, model and reasoning effort from the list.',
+  'selection-preference-missing': 'No model is saved for this scope. Choose a model or inherit the DSH default.',
+  'selection-catalog-unavailable': 'The DSH model catalog is unavailable. Try again or inherit the DSH default.',
+  'selection-provider-unavailable': 'The selected provider is no longer available in DSH. Choose another provider or inherit the DSH default.',
+  'selection-model-unavailable': 'The selected model is no longer available in DSH. Choose another model or inherit the DSH default.',
+  'selection-effort-unsupported': 'The selected model does not support reasoning effort. Clear the effort or choose another model.',
+  'selection-effort-unavailable': 'The selected reasoning effort is no longer available for this model. Choose another effort.',
+  'model-preferences-unavailable': 'Could not save model settings. Check write access to the plugin data folder.',
   'summary-unavailable': 'Could not load progress.',
   'projects-unavailable': 'Could not load the project list.',
   'project-not-found': 'Project folder not found.',
@@ -170,6 +191,15 @@ const chineseErrors = {
   'self-score-conflict': '已存在单独的自评。',
   'ai-unavailable': 'DSH 模型服务不可用。',
   'model-unavailable': '请在 DSH 中选择默认模型。',
+  'invalid-model-settings': '模型设置请求无效。',
+  'invalid-model-selection': '请从列表中选择提供商、模型和推理强度。',
+  'selection-preference-missing': '此范围未保存模型。请选择模型或继承 DSH 默认设置。',
+  'selection-catalog-unavailable': 'DSH 模型目录不可用。请重试或继承 DSH 默认设置。',
+  'selection-provider-unavailable': '所选提供商在 DSH 中已不可用。请选择其他提供商或继承 DSH 默认设置。',
+  'selection-model-unavailable': '所选模型在 DSH 中已不可用。请选择其他模型或继承 DSH 默认设置。',
+  'selection-effort-unsupported': '所选模型不支持推理强度。请清除该选项或选择其他模型。',
+  'selection-effort-unavailable': '此模型已不再提供所选推理强度。请选择其他强度。',
+  'model-preferences-unavailable': '无法保存模型设置。请检查插件数据文件夹的写入权限。',
   'summary-unavailable': '无法加载进度。',
   'projects-unavailable': '无法加载项目列表。',
   'project-not-found': '未找到项目文件夹。',
@@ -194,6 +224,25 @@ const chineseErrors = {
 function pickLocale(locale, ru, en, zh) {
   const l = normalizeLocale(locale);
   return l === 'zh' ? zh : l === 'en' ? en : ru;
+}
+
+const russianModelErrors = Object.freeze({
+  'invalid-model-settings': 'Некорректный запрос настроек модели.',
+  'invalid-model-selection': 'Выбери провайдера, модель и Reasoning Effort из списка.',
+  'selection-preference-missing': 'Для этой области не сохранена модель. Выбери модель или наследуй настройку DSH по умолчанию.',
+  'selection-catalog-unavailable': 'Каталог моделей DSH сейчас недоступен. Повтори попытку или наследуй настройку DSH по умолчанию.',
+  'selection-provider-unavailable': 'Выбранный провайдер больше недоступен в DSH. Выбери другого провайдера или наследуй настройку DSH по умолчанию.',
+  'selection-model-unavailable': 'Выбранная модель больше недоступна в DSH. Выбери другую модель или наследуй настройку DSH по умолчанию.',
+  'selection-effort-unsupported': 'Выбранная модель не поддерживает Reasoning Effort. Сбрось этот параметр или выбери другую модель.',
+  'selection-effort-unavailable': 'Выбранный Reasoning Effort больше недоступен для этой модели. Выбери другое значение.',
+  'model-preferences-unavailable': 'Не удалось сохранить настройки модели. Проверь доступ на запись в папку данных плагина.',
+  'model-unavailable': 'В DSH не выбрана модель по умолчанию. Выбери модель и повтори.',
+  'ai-unavailable': 'Встроенный ИИ недоступен: не найден сервис модели DSH. Открой Code Mentor в чате и повтори запрос там.',
+});
+
+function localizedModelError(error, locale) {
+  const ru = russianModelErrors[error] || 'Не удалось применить настройки модели.';
+  return pickLocale(locale, ru, englishErrors[error] || ru, chineseErrors[error] || ru);
 }
 
 function sendJson(response, status, payload) {
@@ -475,6 +524,207 @@ async function resolveContextWindow(llm, selection) {
   return undefined;
 }
 
+function modelServices(sctx) {
+  let llm;
+  let defaultModel;
+  let modelController;
+  try { llm = sctx.get('llm'); } catch { llm = undefined; }
+  try { defaultModel = sctx.get('agentDefaultModel'); } catch { defaultModel = undefined; }
+  try { modelController = sctx.get('modelController'); } catch { modelController = undefined; }
+  return { llm, defaultModel, modelController };
+}
+
+function readDshSelection(defaultModel) {
+  if (!defaultModel || typeof defaultModel.currentSelection !== 'function') {
+    return { ok: false, status: 503, error: 'ai-unavailable' };
+  }
+  let selection;
+  try {
+    selection = defaultModel.currentSelection();
+  } catch {
+    selection = undefined;
+  }
+  const normalized = normalizeSelection(selection);
+  if (!normalized) return { ok: false, status: 503, error: 'model-unavailable' };
+  return { ok: true, selection: normalized };
+}
+
+async function resolveModelForScope({ sctx, workspacePath, scope, request }) {
+  const validated = validateModelSelection(request);
+  if (!validated.ok) {
+    return { ok: false, status: 400, error: 'invalid-model-selection' };
+  }
+  const services = modelServices(sctx);
+  if (!services.llm || typeof services.llm.stream !== 'function') {
+    return { ok: false, status: 503, error: 'ai-unavailable' };
+  }
+  const dshRead = readDshSelection(services.defaultModel);
+  const requestSelection = validated.selection;
+  if (requestSelection.mode === 'inherit') {
+    if (!dshRead.ok) {
+      return { ok: false, status: dshRead.status, error: dshRead.error };
+    }
+    // The catalog is optional for inheritance: it only resolves display names
+    // and the provider-default Reasoning Effort. A catalog failure must never
+    // block a check that is valid from the DSH default selection alone.
+    const catalog = await loadModelCatalog({
+      llm: services.llm,
+      modelController: services.modelController,
+      defaultSelection: dshRead.selection,
+    });
+    const inherited = resolveEffective({
+      dsh: dshRead.selection,
+      catalog,
+      saved: null,
+      request: requestSelection,
+    });
+    if (!inherited.ok) {
+      return { ok: false, status: inherited.status, error: inherited.error };
+    }
+    const contextWindow = await resolveContextWindow(services.llm, inherited.llmSelection);
+    return {
+      ok: true,
+      llm: services.llm,
+      selection: inherited.llmSelection,
+      effective: inherited.effective,
+      contextWindow,
+    };
+  }
+  let saved = null;
+  if (requestSelection.mode === 'saved') {
+    const preferences = scope ? await readPreferences(workspacePath) : { version: 1, scopes: {} };
+    saved = scope ? preferences.scopes[scope] || null : null;
+    if (!saved) {
+      return { ok: false, status: 409, error: 'selection-preference-missing' };
+    }
+  }
+  const catalog = await loadModelCatalog({
+    llm: services.llm,
+    modelController: services.modelController,
+    defaultSelection: dshRead.ok ? dshRead.selection : null,
+  });
+  const resolved = resolveEffective({
+    dsh: dshRead.ok ? dshRead.selection : null,
+    catalog,
+    saved,
+    request: requestSelection,
+  });
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      status: resolved.status,
+      error: resolved.error,
+      ...(requestSelection.mode === 'saved'
+        ? { effective: unavailableEffective({ saved, catalog, error: resolved.error }) }
+        : {}),
+    };
+  }
+  const contextWindow = await resolveContextWindow(services.llm, resolved.llmSelection);
+  return {
+    ok: true,
+    llm: services.llm,
+    selection: resolved.llmSelection,
+    effective: resolved.effective,
+    contextWindow,
+  };
+}
+
+async function buildModelSettingsPayload({ sctx, workspacePath, scope }) {
+  const services = modelServices(sctx);
+  const dshRead = readDshSelection(services.defaultModel);
+  const preferences = scope ? await readPreferences(workspacePath) : { version: 1, scopes: {} };
+  const saved = scope ? preferences.scopes[scope] || null : null;
+  const catalog = await loadModelCatalog({
+    llm: services.llm,
+    modelController: services.modelController,
+    defaultSelection: dshRead.ok ? dshRead.selection : null,
+  });
+  const resolved = resolveEffective({
+    dsh: dshRead.ok ? dshRead.selection : null,
+    catalog,
+    saved,
+    request: saved ? { mode: 'saved' } : { mode: 'inherit' },
+  });
+  let effective;
+  if (resolved.ok) {
+    effective = resolved.effective;
+  } else if (saved) {
+    effective = unavailableEffective({ saved, catalog, error: resolved.error });
+  } else {
+    effective = {
+      status: 'unavailable',
+      source: 'dsh',
+      provider: null,
+      providerName: null,
+      model: null,
+      modelName: null,
+      reasoningEffort: null,
+      reasoningEffortName: null,
+      reasoningEffortSource: 'unknown',
+      issue: dshRead.ok ? resolved.error : dshRead.error,
+    };
+  }
+  return {
+    catalog: {
+      available: catalog.available === true,
+      providers: catalog.providers || [],
+      failures: catalog.failures || [],
+      routableProviders: catalog.routableProviders || [],
+      default: catalog.default ?? null,
+      fetchedAt: catalog.fetchedAt,
+      ...(catalog.source ? { source: catalog.source } : {}),
+    },
+    dsh: {
+      available: dshRead.ok,
+      selection: dshRead.ok ? dshRead.selection : null,
+      ...(dshRead.ok ? {} : { issue: dshRead.error }),
+    },
+    scopeKind: scope === FRAGMENTS_SCOPE ? 'fragments' : 'project',
+    preference: saved ? {
+      provider: saved.provider,
+      model: saved.model,
+      reasoningEffort: saved.reasoningEffort ?? null,
+      updatedAt: saved.updatedAt,
+    } : null,
+    effective,
+  };
+}
+
+async function resolveSettingsScope({ workspacePath, projectName, projectPath }) {
+  if (!projectName && !projectPath) return { ok: true, scope: FRAGMENTS_SCOPE };
+  try {
+    const { projects } = await loadProjects(workspacePath);
+    const project = await resolveProjectTarget(projects, {
+      project: projectName, projectName, projectPath,
+    });
+    if (!project) {
+      return {
+        ok: false,
+        status: 404,
+        error: 'project-not-found',
+        message: projectPath ? 'Папка проекта не найдена.' : 'Проект не найден в projects.md.',
+      };
+    }
+    const scope = projectScopeKey(project.realPath);
+    if (!scope) {
+      return {
+        ok: false,
+        status: 500,
+        error: 'model-preferences-unavailable',
+        message: 'Не удалось определить область настроек модели.',
+      };
+    }
+    return { ok: true, scope };
+  } catch {
+    return {
+      ok: false,
+      status: 500,
+      error: 'projects-unavailable',
+      message: 'Не удалось прочитать список проектов Code Mentor.',
+    };
+  }
+}
+
 /**
  * Host half of Code Mentor: one read-only summary route.
  * The route is registered only while DSH has a web server.
@@ -543,6 +793,178 @@ export function apply(ctx, config = {}) {
 
     sctx.effect(() => webServer.register({
       kind: 'exact',
+      path: '/api/code-mentor/model-settings',
+      auth: 'required',
+      handler: async (request, response) => {
+        if (request.method !== 'GET' && request.method !== 'POST') {
+          response.writeHead(405, {
+            allow: 'GET, POST',
+            'content-type': 'application/json; charset=utf-8',
+          });
+          response.end(JSON.stringify({ error: 'method-not-allowed' }));
+          return;
+        }
+        const locale = detectLocale(request.headers?.['accept-language']);
+        let projectName = '';
+        let projectPath = '';
+        let body;
+        if (request.method === 'POST') {
+          if (!isJsonContentType(request.headers && request.headers['content-type'])) {
+            sendJson(response, 415, {
+              error: 'unsupported-media-type',
+              message: 'Ожидается JSON-запрос.',
+            });
+            return;
+          }
+          try {
+            body = await readJsonBody(request);
+          } catch (error) {
+            if (error instanceof BodyTooLargeError) {
+              sendJson(response, 413, {
+                error: 'body-too-large',
+                message: pickLocale(locale, 'Слишком большой запрос.', 'The request is too large.', '请求过大。'),
+              });
+            } else {
+              sendJson(response, 400, {
+                error: 'invalid-json',
+                message: 'Не удалось прочитать запрос.',
+              });
+            }
+            return;
+          }
+          if (body && typeof body === 'object' && !Array.isArray(body)) {
+            projectName = typeof body.projectName === 'string' ? body.projectName.trim()
+              : typeof body.project === 'string' ? body.project.trim() : '';
+            projectPath = typeof body.projectPath === 'string' ? body.projectPath.trim() : '';
+          } else {
+            body = undefined;
+          }
+        } else {
+          const url = new URL(request.url ?? '/', 'http://localhost');
+          projectName = (url.searchParams.get('project') ?? '').trim();
+          projectPath = (url.searchParams.get('projectPath') ?? '').trim();
+        }
+        const scopeResult = await resolveSettingsScope({ workspacePath, projectName, projectPath });
+        if (!scopeResult.ok) {
+          sendJson(response, scopeResult.status, {
+            error: scopeResult.error,
+            message: scopeResult.message,
+          });
+          return;
+        }
+        const scope = scopeResult.scope;
+        const readPayload = async () => {
+          try {
+            return { ok: true, payload: await buildModelSettingsPayload({ sctx, workspacePath, scope }) };
+          } catch {
+            return { ok: false };
+          }
+        };
+        if (request.method === 'GET') {
+          const read = await readPayload();
+          if (!read.ok) {
+            sendJson(response, 500, {
+              error: 'model-settings-unavailable',
+              message: pickLocale(
+                locale,
+                'Не удалось прочитать настройки модели.',
+                'Could not read model settings.',
+                '无法读取模型设置。',
+              ),
+            });
+            return;
+          }
+          sendJson(response, 200, read.payload);
+          return;
+        }
+        const action = body && typeof body.action === 'string' ? body.action.trim() : 'save';
+        if (action === 'clear') {
+          try {
+            await clearScopePreference(workspacePath, scope);
+          } catch {
+            sendJson(response, 500, {
+              error: 'model-preferences-unavailable',
+              message: localizedModelError('model-preferences-unavailable', locale),
+            });
+            return;
+          }
+          const read = await readPayload();
+          if (!read.ok) {
+            sendJson(response, 500, {
+              error: 'model-settings-unavailable',
+              message: pickLocale(
+                locale,
+                'Не удалось прочитать настройки модели.',
+                'Could not read model settings.',
+                '无法读取模型设置。',
+              ),
+            });
+            return;
+          }
+          sendJson(response, 200, { ...read.payload, cleared: true });
+          return;
+        }
+        if (action !== 'save') {
+          sendJson(response, 400, {
+            error: 'invalid-model-settings',
+            message: localizedModelError('invalid-model-settings', locale),
+          });
+          return;
+        }
+        const validatedSelection = validateModelSelection(body && body.selection);
+        if (!validatedSelection.ok || validatedSelection.selection.mode !== 'once') {
+          sendJson(response, 400, {
+            error: 'invalid-model-selection',
+            message: localizedModelError('invalid-model-selection', locale),
+          });
+          return;
+        }
+        const candidate = validatedSelection.selection;
+        const checked = await resolveModelForScope({
+          sctx,
+          workspacePath,
+          scope,
+          request: candidate,
+        });
+        if (!checked.ok) {
+          sendJson(response, checked.status || 409, {
+            error: checked.error || 'invalid-model-selection',
+            message: localizedModelError(checked.error || 'invalid-model-selection', locale),
+          });
+          return;
+        }
+        try {
+          await saveScopePreference(workspacePath, scope, {
+            provider: candidate.provider,
+            model: candidate.model,
+            ...(candidate.reasoningEffort === null ? {} : { reasoningEffort: candidate.reasoningEffort }),
+          });
+        } catch {
+          sendJson(response, 500, {
+            error: 'model-preferences-unavailable',
+            message: localizedModelError('model-preferences-unavailable', locale),
+          });
+          return;
+        }
+        const read = await readPayload();
+        if (!read.ok) {
+          sendJson(response, 500, {
+            error: 'model-settings-unavailable',
+            message: pickLocale(
+              locale,
+              'Не удалось прочитать настройки модели.',
+              'Could not read model settings.',
+              '无法读取模型设置。',
+            ),
+          });
+          return;
+        }
+        sendJson(response, 200, read.payload);
+      },
+    }), 'code-mentor: model settings route');
+
+    sctx.effect(() => webServer.register({
+      kind: 'exact',
       path: '/api/code-mentor/ai',
       auth: 'required',
       handler: async (request, response) => {
@@ -588,37 +1010,25 @@ export function apply(ctx, config = {}) {
           return;
         }
 
-        let llm;
-        let defaultModel;
-        try {
-          llm = sctx.get('llm');
-          defaultModel = sctx.get('agentDefaultModel');
-        } catch {
-          llm = undefined;
-          defaultModel = undefined;
-        }
-        if (!llm || typeof llm.stream !== 'function'
-          || !defaultModel || typeof defaultModel.currentSelection !== 'function') {
-          sendJson(response, 503, {
-            error: 'ai-unavailable',
-            message: 'Встроенный ИИ недоступен: не найден сервис модели DSH. Открой Code Mentor в чате и повтори запрос там.',
+        const model = await resolveModelForScope({
+          sctx,
+          workspacePath,
+          scope: FRAGMENTS_SCOPE,
+          request: body && Object.prototype.hasOwnProperty.call(body, 'modelSelection')
+            ? body.modelSelection
+            : { mode: 'inherit' },
+        });
+        if (!model.ok) {
+          sendJson(response, model.status, {
+            error: model.error,
+            message: localizedModelError(model.error, locale),
+            ...(model.effective ? { effectiveModel: model.effective } : {}),
           });
           return;
         }
-        let selection;
-        try {
-          selection = defaultModel.currentSelection();
-        } catch {
-          selection = undefined;
-        }
-        if (!selection || typeof selection.provider !== 'string' || typeof selection.model !== 'string') {
-          sendJson(response, 503, {
-            error: 'model-unavailable',
-            message: 'В DSH не выбрана модель по умолчанию. Выбери модель и повтори.',
-          });
-          return;
-        }
-        const contextWindow = await resolveContextWindow(llm, selection);
+        const llm = model.llm;
+        const selection = model.selection;
+        const contextWindow = model.contextWindow;
 
         response.writeHead(200, {
           'content-type': 'text/event-stream; charset=utf-8',
@@ -626,6 +1036,7 @@ export function apply(ctx, config = {}) {
           'connection': 'keep-alive',
           'x-accel-buffering': 'no',
         });
+        writeEvent(response, { type: 'start', model: model.effective });
 
         const controller = new AbortController();
         const onClose = () => {
@@ -713,13 +1124,14 @@ export function apply(ctx, config = {}) {
               ...(typeof failureStatus === 'number' ? { status: failureStatus } : {}),
               provider: selection.provider,
               model: selection.model,
+              reasoningEffort: model.effective.reasoningEffort ?? null,
               ...(contextWindow ? { contextWindow } : {}),
               attempt: 1,
               maxAttempts: 1,
             });
-            writeEvent(response, { type: 'error', message: failure });
+            writeEvent(response, { type: 'error', message: failure, model: model.effective });
           } else if (!controller.signal.aborted) {
-            writeEvent(response, { type: 'done' });
+            writeEvent(response, { type: 'done', model: model.effective });
           }
         } catch (error) {
           if (!controller.signal.aborted) {
@@ -731,11 +1143,12 @@ export function apply(ctx, config = {}) {
               ...(typeof info.status === 'number' ? { status: info.status } : {}),
               provider: selection.provider,
               model: selection.model,
+              reasoningEffort: model.effective.reasoningEffort ?? null,
               ...(contextWindow ? { contextWindow } : {}),
               attempt: 1,
               maxAttempts: 1,
             });
-            writeEvent(response, { type: 'error', message: friendlyAiError(error, locale) });
+            writeEvent(response, { type: 'error', message: friendlyAiError(error, locale), model: model.effective });
           }
         } finally {
           if (typeof response.off === 'function') response.off('close', onClose);
@@ -792,8 +1205,29 @@ export function apply(ctx, config = {}) {
             return;
           }
           const scan = await scanProject(project.realPath, { withContent: true });
-          const model = resolveModelTools(sctx);
-          const contextWindow = model.ok ? await resolveContextWindow(model.llm, model.selection) : undefined;
+          const scope = projectScopeKey(project.realPath);
+          const preferences = scope ? await readPreferences(workspacePath) : { version: 1, scopes: {} };
+          const saved = scope ? preferences.scopes[scope] || null : null;
+          let model = await resolveModelForScope({
+            sctx,
+            workspacePath,
+            scope,
+            request: saved ? { mode: 'saved' } : { mode: 'inherit' },
+          });
+          let modelIssue = model.ok ? null : model.error;
+          if (!model.ok && saved) {
+            const fallback = await resolveModelForScope({
+              sctx,
+              workspacePath,
+              scope,
+              request: { mode: 'inherit' },
+            });
+            if (fallback.ok) {
+              model = fallback;
+              modelIssue = null;
+            }
+          }
+          const contextWindow = model.ok ? model.contextWindow : undefined;
           const limits = computeAuditLimits(contextWindow);
           let coverageMap = {};
           let coverageUnavailable = false;
@@ -838,6 +1272,8 @@ export function apply(ctx, config = {}) {
             fileLimit: scan.fileLimit,
             charLimit: scan.charLimit,
             limits,
+            ...(model.ok ? { model: model.effective } : {}),
+            ...(modelIssue ? { modelIssue } : {}),
           });
         } catch {
           sendJson(response, 500, {
@@ -887,6 +1323,17 @@ export function apply(ctx, config = {}) {
           });
           return;
         }
+        const modelSelectionRequest = body && Object.prototype.hasOwnProperty.call(body, 'modelSelection')
+          ? body.modelSelection
+          : { mode: 'inherit' };
+        const checkedModelSelection = validateModelSelection(modelSelectionRequest);
+        if (!checkedModelSelection.ok) {
+          sendJson(response, 400, {
+            error: 'invalid-model-selection',
+            message: localizedModelError('invalid-model-selection', locale),
+          });
+          return;
+        }
         // Follow the connection before the first long operation, so a browser
         // that left during scanning or model lookup cannot start a model call.
         const connection = createResponseGuard(response);
@@ -898,14 +1345,6 @@ export function apply(ctx, config = {}) {
           connection.dispose();
           return;
         }
-        const model = resolveModelTools(sctx);
-        if (!model.ok) {
-          respondJson(model.status, { error: model.error, message: model.message });
-          return;
-        }
-        // Freeze the launch identity together with the model choice, before
-        // any model call or any later selection change can affect the audit.
-        const launchProvenance = buildLaunchProvenance(model.selection, PLUGIN_VERSION);
 
         let project;
         let scan;
@@ -965,7 +1404,28 @@ export function apply(ctx, config = {}) {
           return;
         }
 
-        const contextWindow = await resolveContextWindow(model.llm, model.selection);
+        const model = await resolveModelForScope({
+          sctx,
+          workspacePath,
+          scope: projectScopeKey(project.realPath),
+          request: modelSelectionRequest,
+        });
+        if (connection.isGone()) {
+          connection.dispose();
+          return;
+        }
+        if (!model.ok) {
+          respondJson(model.status, {
+            error: model.error,
+            message: localizedModelError(model.error, locale),
+            ...(model.effective ? { effectiveModel: model.effective } : {}),
+          });
+          return;
+        }
+        // Freeze the launch identity together with the model choice, before
+        // any model call or any later selection change can affect the audit.
+        const launchProvenance = buildLaunchProvenance(model.selection, PLUGIN_VERSION, model.effective);
+        const contextWindow = model.contextWindow;
         if (connection.isGone()) {
           connection.dispose();
           return;
@@ -1108,6 +1568,7 @@ export function apply(ctx, config = {}) {
           if (saved?.documentReady === false) warnings.push('document-pending');
           writeEvent(response, {
             type: 'done',
+            model: model.effective,
             ...(saved ? { saved } : {}),
             ...(saveError ? { saveError } : {}),
             ...(coverageError ? { coverageError } : {}),
@@ -1149,6 +1610,7 @@ export function apply(ctx, config = {}) {
               ...(typeof status === 'number' ? { status } : {}),
               provider: model.selection.provider,
               model: model.selection.model,
+              reasoningEffort: model.effective.reasoningEffort ?? null,
               ...(contextWindow ? { contextWindow } : {}),
               attempt,
               maxAttempts,
@@ -1600,6 +2062,7 @@ export function apply(ctx, config = {}) {
           const firstFailed = failedBatch || (failureList.length > 0 ? failureList[0].index : null);
           writeEvent(response, {
             type: 'partial',
+            model: model.effective,
             reason,
             completedBatches: list.length,
             totalBatches: batches.length,
@@ -1627,6 +2090,7 @@ export function apply(ctx, config = {}) {
           writeEvent(response, {
             type: 'progress',
             phase: 'preparing',
+            model: model.effective,
             totalBatches: batches.length,
             total: batches.length,
             files: selectedFiles.map(file => file.path),

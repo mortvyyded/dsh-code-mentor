@@ -180,7 +180,45 @@ window.__ModuleLoader__.load({
         act_review: 'Только проверить',
         act_explain: 'Объяснить код',
         act_improve: 'Упростить и ускорить',
-        modelNote: 'Используется модель, выбранная в DSH по умолчанию',
+        modelNote: 'Модель и Reasoning Effort выбираются в блоке выше',
+        modelSettingsTitle: 'Модель и Reasoning Effort',
+        modelSettingsSource: 'Источник модели',
+        modelSourceInherit: 'Наследовать настройки DSH',
+        modelSourceCustom: 'Своя модель для фрагментов',
+        modelSourceCustomProject: 'Своя модель для проекта',
+        modelProvider: 'Провайдер',
+        modelModel: 'Модель',
+        modelEffort: 'Reasoning Effort',
+        modelEffortDefault: 'По умолчанию провайдера',
+        modelEffortUnsupported: 'Не поддерживается',
+        modelEffortUnknown: 'Не определено',
+        modelEffective: 'Фактически выбрано',
+        modelDuringRun: 'Модель проверки: {model}',
+        modelLoading: 'Загрузка списка моделей…',
+        modelSaving: 'Сохранение…',
+        modelSettingsLoadError: 'Не удалось загрузить настройки модели.',
+        modelSettingsSaveError: 'Не удалось сохранить настройку модели.',
+        modelCatalogEmpty: 'В DSH нет доступных моделей.',
+        modelCatalogUnavailable: 'Каталог моделей DSH недоступен. Можно наследовать настройки DSH по умолчанию.',
+        modelCatalogFailures: 'Не удалось получить модели провайдеров: {providers}.',
+        modelOptionUnavailable: 'недоступно',
+        modelNotReady: 'Модель для проверки недоступна. Выбери другую модель или наследуй настройки DSH.',
+        modelInheritedTag: 'из DSH',
+        modelSavedTag: 'настройка Code Mentor',
+        modelIssueDshMissing: 'В DSH не выбрана модель по умолчанию. Выбери модель в DSH или укажи свою для Code Mentor.',
+        modelIssuePreferenceMissing: 'Для этой области нет сохранённой модели. Выбери модель или наследуй настройки DSH.',
+        modelIssueCatalog: 'Каталог моделей DSH недоступен. Повтори попытку позже или наследуй настройки DSH.',
+        modelIssueProvider: 'Сохранённый провайдер больше недоступен в DSH. Выбери другого или наследуй настройки DSH.',
+        modelIssueModel: 'Сохранённая модель больше недоступна в DSH. Выбери другую или наследуй настройки DSH.',
+        modelIssueEffortUnsupported: 'Модель не поддерживает Reasoning Effort. Сбрось параметр или выбери другую модель.',
+        modelIssueEffort: 'Сохранённый Reasoning Effort больше недоступен. Выбери другой или сбрось параметр.',
+        modelIssueService: 'Сервис моделей DSH недоступен. Повтори попытку позже.',
+        modelIssueGeneric: 'Не удалось применить настройки модели. Повтори попытку или наследуй настройки DSH.',
+        modelScopeNote: 'Область: {scope}',
+        modelScopeFragments: 'фрагменты кода',
+        modelScopeProject: 'проект',
+        modelRefresh: 'Обновить список моделей',
+        modelSettingsSavedHint: 'Настройка хранится локально и применяется только к Code Mentor.',
         workbenchHint: 'Сначала просмотри изменения. Правки применяются только в редакторе.',
         aiEmptyFix: 'Модель вернула пустое исправление. Код в редакторе не изменён.',
         chatFallback: 'Открыть Code Mentor в чате',
@@ -769,7 +807,45 @@ window.__ModuleLoader__.load({
         act_review: 'Check only',
         act_explain: 'Explain code',
         act_improve: 'Simplify and speed up',
-        modelNote: 'Uses the default model selected in DSH',
+        modelNote: 'The model and Reasoning Effort are selected in the block above',
+        modelSettingsTitle: 'Model and Reasoning Effort',
+        modelSettingsSource: 'Model source',
+        modelSourceInherit: 'Inherit DSH settings',
+        modelSourceCustom: 'Custom model for snippets',
+        modelSourceCustomProject: 'Custom model for this project',
+        modelProvider: 'Provider',
+        modelModel: 'Model',
+        modelEffort: 'Reasoning Effort',
+        modelEffortDefault: 'Provider default',
+        modelEffortUnsupported: 'Not supported',
+        modelEffortUnknown: 'Not determined',
+        modelEffective: 'Actually selected',
+        modelDuringRun: 'Audit model: {model}',
+        modelLoading: 'Loading models…',
+        modelSaving: 'Saving…',
+        modelSettingsLoadError: 'Could not load model settings.',
+        modelSettingsSaveError: 'Could not save model settings.',
+        modelCatalogEmpty: 'No models are available in DSH.',
+        modelCatalogUnavailable: 'The DSH model catalog is unavailable. You can inherit DSH defaults.',
+        modelCatalogFailures: 'Could not load models for providers: {providers}.',
+        modelOptionUnavailable: 'unavailable',
+        modelNotReady: 'The model for this check is unavailable. Choose another model or inherit DSH settings.',
+        modelInheritedTag: 'from DSH',
+        modelSavedTag: 'Code Mentor setting',
+        modelIssueDshMissing: 'No default model is selected in DSH. Select one in DSH or set a custom model for Code Mentor.',
+        modelIssuePreferenceMissing: 'No model is saved for this scope. Choose a model or inherit DSH settings.',
+        modelIssueCatalog: 'The DSH model catalog is unavailable. Try again later or inherit DSH settings.',
+        modelIssueProvider: 'The saved provider is no longer available in DSH. Choose another or inherit DSH settings.',
+        modelIssueModel: 'The saved model is no longer available in DSH. Choose another or inherit DSH settings.',
+        modelIssueEffortUnsupported: 'This model does not support Reasoning Effort. Clear the setting or choose another model.',
+        modelIssueEffort: 'The saved Reasoning Effort is no longer available. Choose another or clear it.',
+        modelIssueService: 'The DSH model service is unavailable. Try again later.',
+        modelIssueGeneric: 'Could not apply model settings. Try again or inherit DSH settings.',
+        modelScopeNote: 'Scope: {scope}',
+        modelScopeFragments: 'code snippets',
+        modelScopeProject: 'project',
+        modelRefresh: 'Refresh model list',
+        modelSettingsSavedHint: 'The setting is stored locally and applies to Code Mentor only.',
         workbenchHint: 'Preview edits first. Changes apply only in the editor.',
         aiEmptyFix: 'The model returned an empty fix. The editor code was not changed.',
         chatFallback: 'Open Code Mentor in chat',
@@ -1358,7 +1434,45 @@ window.__ModuleLoader__.load({
         act_review: '仅检查',
         act_explain: '讲解代码',
         act_improve: '简化并提速',
-        modelNote: '使用 DSH 中选择的默认模型',
+        modelNote: '模型与推理强度在上方选择',
+        modelSettingsTitle: '模型与推理强度',
+        modelSettingsSource: '模型来源',
+        modelSourceInherit: '继承 DSH 设置',
+        modelSourceCustom: '代码片段使用自定义模型',
+        modelSourceCustomProject: '此项目使用自定义模型',
+        modelProvider: '提供商',
+        modelModel: '模型',
+        modelEffort: '推理强度',
+        modelEffortDefault: '提供商默认',
+        modelEffortUnsupported: '不支持',
+        modelEffortUnknown: '未确定',
+        modelEffective: '当前实际选择',
+        modelDuringRun: '检查模型：{model}',
+        modelLoading: '正在加载模型列表…',
+        modelSaving: '正在保存…',
+        modelSettingsLoadError: '无法加载模型设置。',
+        modelSettingsSaveError: '无法保存模型设置。',
+        modelCatalogEmpty: 'DSH 中没有可用模型。',
+        modelCatalogUnavailable: 'DSH 模型目录不可用。可以继承 DSH 默认设置。',
+        modelCatalogFailures: '无法获取以下提供商的模型：{providers}。',
+        modelOptionUnavailable: '不可用',
+        modelNotReady: '检查所用模型不可用。请选择其他模型或继承 DSH 设置。',
+        modelInheritedTag: '来自 DSH',
+        modelSavedTag: 'Code Mentor 设置',
+        modelIssueDshMissing: 'DSH 中未选择默认模型。请在 DSH 中选择，或为 Code Mentor 指定自定义模型。',
+        modelIssuePreferenceMissing: '此范围未保存模型。请选择模型或继承 DSH 设置。',
+        modelIssueCatalog: 'DSH 模型目录不可用。请稍后重试或继承 DSH 设置。',
+        modelIssueProvider: '保存的提供商在 DSH 中已不可用。请选择其他提供商或继承 DSH 设置。',
+        modelIssueModel: '保存的模型在 DSH 中已不可用。请选择其他模型或继承 DSH 设置。',
+        modelIssueEffortUnsupported: '此模型不支持推理强度。请清除该设置或选择其他模型。',
+        modelIssueEffort: '保存的推理强度已不可用。请选择其他强度或清除该设置。',
+        modelIssueService: 'DSH 模型服务不可用。请稍后重试。',
+        modelIssueGeneric: '无法应用模型设置。请重试或继承 DSH 设置。',
+        modelScopeNote: '范围：{scope}',
+        modelScopeFragments: '代码片段',
+        modelScopeProject: '项目',
+        modelRefresh: '刷新模型列表',
+        modelSettingsSavedHint: '此设置保存在本地，仅应用于 Code Mentor。',
         workbenchHint: '先预览修改。改动仅应用于编辑器。',
         aiEmptyFix: '模型返回了空的修复结果。编辑器中的代码未改动。',
         chatFallback: '在聊天中打开 Code Mentor',
@@ -2032,6 +2146,19 @@ window.__ModuleLoader__.load({
       .cm-audit-top .cm-audit-field{flex:1 1 220px;}
       .cm-audit-label{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary);}
       .cm-audit-sub{font-size:11px;color:var(--dsw-alias-label-secondary);line-height:1.45;margin:0;}
+      .cm-model-settings{display:flex;flex-direction:column;gap:8px;padding:10px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-layer-2);min-width:0;}
+      .cm-model-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+      .cm-model-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
+      .cm-model-status{font-size:10.5px;color:var(--dsw-alias-label-secondary);}
+      .cm-model-status.is-error{color:var(--cm-text-error);}
+      .cm-model-controls{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;min-width:0;}
+      .cm-model-field{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 150px;}
+      .cm-model-field .cm-select{height:32px;max-width:100%;width:100%;font-size:11.5px;}
+      .cm-model-static{min-height:32px;display:flex;align-items:center;padding:0 10px;border-radius:9px;border:1px dashed var(--dsw-alias-border-l1);font-size:11px;color:var(--dsw-alias-label-secondary);}
+      .cm-model-effective{margin:0;font-size:11.5px;line-height:1.45;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;}
+      .cm-model-effective strong{color:var(--dsw-alias-label-primary);}
+      .cm-model-effective.is-warning{color:var(--cm-text-warn);}
+      .cm-model-run{overflow-wrap:anywhere;}
       .cm-audit-files{container-type:inline-size;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,var(--dsw-alias-border-l1));border-top:2px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l1));border-radius:12px;background:var(--dsw-alias-bg-layer-2);padding:10px 11px;min-width:0;}
       .cm-audit-files-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
       .cm-audit-files-actions{display:flex;gap:6px;flex-wrap:wrap;}
@@ -4446,6 +4573,7 @@ window.__ModuleLoader__.load({
         });
 
         const AI_API = '/api/code-mentor/ai';
+        const MODEL_SETTINGS_API = '/api/code-mentor/model-settings';
         const PROJECTS_API = '/api/code-mentor/projects';
         const PROJECT_FILES_API = '/api/code-mentor/project-files';
         const AUDIT_API = '/api/code-mentor/audit';
@@ -4515,6 +4643,311 @@ window.__ModuleLoader__.load({
           const entry = store.get(key);
           const value = entry && Object.prototype.hasOwnProperty.call(entry, 'value') ? entry.value : initial;
           return [value, setStored];
+        }
+
+        function modelEffortText(record) {
+          if (!record) return '';
+          const source = record.reasoningEffortSource;
+          const name = record.reasoningEffortName || record.reasoningEffort || '';
+          if (source === 'explicit') return name;
+          if (source === 'provider-default') return name ? `${t('modelEffortDefault')} (${name})` : t('modelEffortDefault');
+          if (source === 'unsupported') return t('modelEffortUnsupported');
+          if (source === 'unknown') return t('modelEffortUnknown');
+          return '';
+        }
+
+        function modelRecordLine(record) {
+          if (!record || typeof record !== 'object') return '';
+          const provider = record.providerName || record.provider || '';
+          const model = record.modelName || record.model || '';
+          if (!provider && !model) return '';
+          const parts = [];
+          if (provider) parts.push(provider);
+          if (model) parts.push(model);
+          const effort = modelEffortText(record);
+          if (effort) parts.push(`${t('modelEffort')}: ${effort}`);
+          return parts.join(' · ');
+        }
+
+        function modelEffectiveLine(effective) {
+          const line = modelRecordLine(effective);
+          if (!line) return '';
+          const tag = effective.source === 'dsh' ? t('modelInheritedTag') : effective.source === 'saved' ? t('modelSavedTag') : '';
+          return tag ? `${line} (${tag})` : line;
+        }
+
+        function modelIssueText(issue) {
+          switch (issue) {
+            case 'dsh-selection-missing': return t('modelIssueDshMissing');
+            case 'preference-missing': return t('modelIssuePreferenceMissing');
+            case 'selection-preference-missing': return t('modelIssuePreferenceMissing');
+            case 'catalog-unavailable': return t('modelIssueCatalog');
+            case 'selection-catalog-unavailable': return t('modelIssueCatalog');
+            case 'provider-unavailable': return t('modelIssueProvider');
+            case 'selection-provider-unavailable': return t('modelIssueProvider');
+            case 'model-unavailable': return t('modelIssueModel');
+            case 'selection-model-unavailable': return t('modelIssueModel');
+            case 'reasoning-unsupported': return t('modelIssueEffortUnsupported');
+            case 'selection-effort-unsupported': return t('modelIssueEffortUnsupported');
+            case 'reasoning-unavailable': return t('modelIssueEffort');
+            case 'selection-effort-unavailable': return t('modelIssueEffort');
+            case 'service-unavailable': return t('modelIssueService');
+            case 'model-preferences-unavailable': return t('modelIssueService');
+            case 'model-settings-unavailable': return t('modelIssueService');
+            case 'ai-unavailable': return t('modelIssueService');
+            default: return t('modelIssueGeneric');
+          }
+        }
+
+        function modelRunLine(record) {
+          const line = modelRecordLine(record);
+          return line ? fill(t('modelDuringRun'), { model: line }) : '';
+        }
+
+        function modelSelectionFor(payload) {
+          return payload && payload.preference ? { mode: 'saved' } : { mode: 'inherit' };
+        }
+
+        function useModelSettings({ project = '', projectPath = '', enabled = true } = {}) {
+          const [state, setState] = useState({ loading: Boolean(enabled), saving: false, payload: null, error: '' });
+          const seqRef = useRef(0);
+          const scopeRef = useRef({ project, projectPath });
+          scopeRef.current = { project, projectPath };
+
+          const load = useCallback(async () => {
+            const seq = ++seqRef.current;
+            if (!enabled) {
+              setState({ loading: false, saving: false, payload: null, error: '' });
+              return;
+            }
+            setState({ loading: true, saving: false, payload: null, error: '' });
+            try {
+              const params = new URLSearchParams();
+              if (project) params.set('project', project);
+              if (projectPath) params.set('projectPath', projectPath);
+              const query = params.toString();
+              const response = await fetch(query ? `${MODEL_SETTINGS_API}?${query}` : MODEL_SETTINGS_API, {
+                method: 'GET',
+                headers: { accept: 'application/json', 'accept-language': currentLocaleTag() },
+                credentials: 'same-origin',
+                cache: 'no-store',
+              });
+              let payload = null;
+              try { payload = await response.json(); } catch {}
+              if (!response.ok) {
+                const message = payload && typeof payload.message === 'string' && payload.message ? payload.message : t('modelSettingsLoadError');
+                throw new Error(message);
+              }
+              if (!payload || typeof payload !== 'object' || !payload.effective) throw new Error(t('modelSettingsLoadError'));
+              if (seq !== seqRef.current) return;
+              setState({ loading: false, saving: false, payload, error: '' });
+            } catch (reason) {
+              if (seq !== seqRef.current) return;
+              setState({ loading: false, saving: false, payload: null, error: (reason && reason.message) || t('modelSettingsLoadError') });
+            }
+          }, [enabled, project, projectPath]);
+
+          useEffect(() => {
+            load();
+            return () => { seqRef.current += 1; };
+          }, [load]);
+
+          const request = useCallback(async (body) => {
+            const seq = ++seqRef.current;
+            const scope = scopeRef.current;
+            const full = { ...body };
+            if (scope.project) full.project = scope.project;
+            if (scope.projectPath) full.projectPath = scope.projectPath;
+            setState(previous => ({ ...previous, saving: true, error: '' }));
+            try {
+              const response = await fetch(MODEL_SETTINGS_API, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', accept: 'application/json', 'accept-language': currentLocaleTag() },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: JSON.stringify(full),
+              });
+              let payload = null;
+              try { payload = await response.json(); } catch {}
+              if (!response.ok) {
+                const message = payload && typeof payload.message === 'string' && payload.message ? payload.message : t('modelSettingsSaveError');
+                throw new Error(message);
+              }
+              if (!payload || typeof payload !== 'object' || !payload.effective) throw new Error(t('modelSettingsSaveError'));
+              if (seq !== seqRef.current) return false;
+              setState({ loading: false, saving: false, payload, error: '' });
+              return true;
+            } catch (reason) {
+              if (seq === seqRef.current) {
+                setState(previous => ({ ...previous, saving: false, error: (reason && reason.message) || t('modelSettingsSaveError') }));
+              }
+              return false;
+            }
+          }, []);
+
+          const saveSelection = useCallback(selection => request({
+            action: 'save',
+            selection: { mode: 'once', ...selection },
+          }), [request]);
+          const clearPreference = useCallback(() => request({ action: 'clear' }), [request]);
+          const reload = useCallback(() => { load(); }, [load]);
+          return { ...state, reload, saveSelection, clearPreference };
+        }
+
+        function ModelSettingsPanel({ settings, disabled = false, scopeKind = 'fragments' }) {
+          const { loading, saving, payload, error, reload, saveSelection, clearPreference } = settings;
+          const catalog = payload && payload.catalog && typeof payload.catalog === 'object'
+            ? payload.catalog
+            : { available: false, providers: [], failures: [] };
+          const providers = Array.isArray(catalog.providers) ? catalog.providers : [];
+          const preference = payload && payload.preference ? payload.preference : null;
+          const effective = payload && payload.effective ? payload.effective : null;
+          const mode = preference ? 'custom' : 'inherit';
+          const controlsDisabled = disabled || saving || loading || !payload;
+          const currentProviderId = preference ? preference.provider : '';
+          const providerEntry = providers.find(item => item.id === currentProviderId) || null;
+          const providerOptions = providers.map(item => ({
+            id: item.id,
+            name: item.name || item.id,
+            unavailable: !Array.isArray(item.models) || item.models.length === 0,
+          }));
+          if (currentProviderId && !providerEntry) {
+            const name = effective && effective.provider === currentProviderId && effective.providerName ? effective.providerName : currentProviderId;
+            providerOptions.push({ id: currentProviderId, name, unavailable: true });
+          }
+          const providerModels = providerEntry && Array.isArray(providerEntry.models) ? providerEntry.models : [];
+          const currentModelId = preference ? preference.model : '';
+          const modelEntry = providerModels.find(item => item.id === currentModelId) || null;
+          const modelOptions = providerModels.map(item => ({ id: item.id, name: item.name || item.id, unavailable: false }));
+          if (currentModelId && !modelEntry) {
+            const name = effective && effective.model === currentModelId && effective.modelName ? effective.modelName : currentModelId;
+            modelOptions.push({ id: currentModelId, name, unavailable: true });
+          }
+          const efforts = modelEntry && modelEntry.reasoning && Array.isArray(modelEntry.reasoning.efforts) ? modelEntry.reasoning.efforts : [];
+          const effortSupported = Boolean(modelEntry && modelEntry.reasoning && efforts.length > 0);
+          const currentEffort = preference && preference.reasoningEffort ? preference.reasoningEffort : '';
+          const effortOptions = efforts.map(item => ({ id: item.id, name: item.name || item.id, unavailable: false }));
+          if (currentEffort && !efforts.some(item => item.id === currentEffort)) {
+            const name = effective && effective.reasoningEffort === currentEffort && effective.reasoningEffortName ? effective.reasoningEffortName : currentEffort;
+            effortOptions.push({ id: currentEffort, name, unavailable: true });
+          }
+
+          const pickInitialSelection = () => {
+            const dshSelection = payload && payload.dsh && payload.dsh.selection ? payload.dsh.selection : null;
+            let provider = dshSelection
+              ? providers.find(item => item.id === dshSelection.provider && Array.isArray(item.models) && item.models.some(model => model.id === dshSelection.model))
+              : null;
+            if (!provider) provider = providers.find(item => Array.isArray(item.models) && item.models.length > 0);
+            if (!provider) return null;
+            let model = dshSelection && provider.id === dshSelection.provider
+              ? provider.models.find(item => item.id === dshSelection.model)
+              : null;
+            if (!model) model = provider.models[0];
+            if (!model) return null;
+            const modelEfforts = model.reasoning && Array.isArray(model.reasoning.efforts) ? model.reasoning.efforts : [];
+            const effort = dshSelection && dshSelection.reasoningEffort && modelEfforts.some(item => item.id === dshSelection.reasoningEffort)
+              ? dshSelection.reasoningEffort
+              : '';
+            const selection = { provider: provider.id, model: model.id };
+            if (effort) selection.reasoningEffort = effort;
+            return selection;
+          };
+
+          const onModeChange = async (event) => {
+            const next = event.target.value;
+            if (next === mode) return;
+            if (next === 'inherit') {
+              await clearPreference();
+              return;
+            }
+            const initial = pickInitialSelection();
+            if (initial) await saveSelection(initial);
+          };
+          const onProviderChange = async (event) => {
+            const provider = providers.find(item => item.id === event.target.value);
+            const model = provider && Array.isArray(provider.models) ? provider.models[0] : null;
+            if (provider && model) await saveSelection({ provider: provider.id, model: model.id });
+          };
+          const onModelChange = async (event) => {
+            if (!currentProviderId || !event.target.value) return;
+            await saveSelection({ provider: currentProviderId, model: event.target.value });
+          };
+          const onEffortChange = async (event) => {
+            if (!currentProviderId || !currentModelId) return;
+            const selection = { provider: currentProviderId, model: currentModelId };
+            if (event.target.value) selection.reasoningEffort = event.target.value;
+            await saveSelection(selection);
+          };
+
+          const renderSelect = (labelKey, value, onChange, options, selectDisabled, placeholderKey) => h('label', { key: labelKey, className: 'cm-model-field' },
+            h('span', { className: 'cm-audit-label' }, t(labelKey)),
+            h('select', { className: 'cm-select cm-model-select', value, disabled: selectDisabled, onChange },
+              placeholderKey ? h('option', { value: '' }, t(placeholderKey)) : null,
+              options.map(option => h('option', { key: option.id, value: option.id, disabled: option.unavailable },
+                option.unavailable ? `${option.name} (${t('modelOptionUnavailable')})` : option.name))
+            )
+          );
+
+          const controls = [h('label', { key: 'source', className: 'cm-model-field' },
+            h('span', { className: 'cm-audit-label' }, t('modelSettingsSource')),
+            h('select', { className: 'cm-select cm-model-select', value: mode, disabled: controlsDisabled, onChange: onModeChange },
+              h('option', { value: 'inherit' }, t('modelSourceInherit')),
+              h('option', { value: 'custom', disabled: !catalog.available }, t(scopeKind === 'project' ? 'modelSourceCustomProject' : 'modelSourceCustom'))
+            )
+          )];
+          if (mode === 'custom') {
+            controls.push(renderSelect('modelProvider', currentProviderId, onProviderChange, providerOptions, controlsDisabled || !providerOptions.length));
+            controls.push(renderSelect('modelModel', currentModelId, onModelChange, modelOptions, controlsDisabled || !modelOptions.length));
+            if (effortSupported) {
+              controls.push(renderSelect('modelEffort', currentEffort, onEffortChange, effortOptions, controlsDisabled, 'modelEffortDefault'));
+            } else {
+              controls.push(h('label', { key: 'effort', className: 'cm-model-field' },
+                h('span', { className: 'cm-audit-label' }, t('modelEffort')),
+                h('div', { className: 'cm-model-static' }, modelEntry ? t('modelEffortUnsupported') : t('modelEffortUnknown'))
+              ));
+            }
+          }
+
+          return h('section', { className: 'cm-model-settings', 'aria-label': t('modelSettingsTitle') },
+            h('div', { className: 'cm-model-head' },
+              h('div', { className: 'cm-model-heading' },
+                h('span', { className: 'cm-audit-label' }, t('modelSettingsTitle')),
+                loading ? h('span', { className: 'cm-model-status', role: 'status' }, t('modelLoading')) : null,
+                saving ? h('span', { className: 'cm-model-status', role: 'status' }, t('modelSaving')) : null
+              ),
+              h('button', { type: 'button', className: 'cm-mini-btn', disabled: controlsDisabled, onClick: reload, title: t('modelRefresh'), 'aria-label': t('modelRefresh') },
+                h(Icon, { name: 'refresh', size: 12 })
+              )
+            ),
+            error ? h('div', { className: 'cm-audit-warning', role: 'alert' },
+              h('span', null, error),
+              h('button', { type: 'button', className: 'cm-mini-btn', disabled: loading || saving, onClick: reload }, t('retry'))
+            ) : null,
+            !payload ? (!loading && !error ? h('p', { className: 'cm-audit-sub' }, t('modelSettingsLoadError')) : null) : h(React.Fragment, null,
+              h('div', { className: 'cm-model-controls' }, controls),
+              effective ? (effective.status === 'ready'
+                ? h('p', { className: 'cm-model-effective', role: 'status' },
+                  h('strong', null, `${t('modelEffective')}: `),
+                  modelEffectiveLine(effective)
+                )
+                : h('p', { className: 'cm-model-effective is-warning', role: 'alert' },
+                  h('strong', null, `${t('modelEffective')}: `),
+                  modelIssueText(effective.issue)
+                )) : null,
+              catalog.available === false && effective && effective.issue !== 'catalog-unavailable'
+                ? h('p', { className: 'cm-audit-sub' }, t('modelCatalogUnavailable'))
+                : null,
+              !preference && catalog.available && providers.length === 0
+                ? h('p', { className: 'cm-audit-sub' }, t('modelCatalogEmpty'))
+                : null,
+              Array.isArray(catalog.failures) && catalog.failures.length
+                ? h('p', { className: 'cm-audit-sub' }, fill(t('modelCatalogFailures'), {
+                  providers: catalog.failures.map(item => item.name || item.id).join(', '),
+                }))
+                : null,
+              h('p', { className: 'cm-audit-sub' }, t('modelSettingsSavedHint'))
+            )
+          );
         }
 
         const EMPTY_WORKSPACES = [];
@@ -5134,9 +5567,12 @@ window.__ModuleLoader__.load({
           const modePanelId = useUniqueId('mode-panel');
           const activateModeTab = (index) => setMode(index === 0 ? 'code' : 'project');
           const { showToast, pauseToast, resumeToast, dismissToast } = useToastController(toast, setToast, 5000);
+          const modelSettings = useModelSettings();
 
           const streaming = Boolean(result && result.status === 'streaming');
           const busyNow = streaming || auditBusy;
+          const modelReady = !modelSettings.loading
+            && (!modelSettings.payload || modelSettings.payload.effective.status === 'ready');
 
           useEffect(() => {
             if (onBusyChange) onBusyChange(busyNow);
@@ -5165,6 +5601,12 @@ window.__ModuleLoader__.load({
               showToast(t('emptyCodeError'));
               return;
             }
+            if (!modelReady) {
+              showToast(t('modelNotReady'));
+              return;
+            }
+            const selection = modelSelectionFor(modelSettings.payload);
+            const launchModel = modelSettings.payload && modelSettings.payload.effective ? modelSettings.payload.effective : null;
             if (wbRuntime.stream) {
               try { wbRuntime.stream.abort(); } catch {}
               wbRuntime.stream = null;
@@ -5186,6 +5628,7 @@ window.__ModuleLoader__.load({
               appliedCode: '',
               ambiguous: false,
               empty: false,
+              model: launchModel,
             });
             try {
               const response = await fetch(AI_API, {
@@ -5193,7 +5636,7 @@ window.__ModuleLoader__.load({
                 headers: { 'content-type': 'application/json', accept: 'text/event-stream', 'accept-language': currentLocaleTag() },
                 credentials: 'same-origin',
                 cache: 'no-store',
-                body: JSON.stringify({ code: source, language, action }),
+                body: JSON.stringify({ code: source, language, action, modelSelection: selection }),
                 signal: controller.signal,
               });
               if (!response.ok) {
@@ -5250,7 +5693,10 @@ window.__ModuleLoader__.load({
                   if (dataLine) {
                     let event;
                     try { event = JSON.parse(dataLine.slice(5).trim()); } catch { event = null; }
-                    if (event && event.type === 'delta' && typeof event.text === 'string') {
+                    if (event && event.type === 'start' && event.model) {
+                      if (wbRuntime.stream !== controller) return;
+                      setResult(prev => (prev && prev.status === 'streaming' ? { ...prev, model: event.model } : prev));
+                    } else if (event && event.type === 'delta' && typeof event.text === 'string') {
                       raw += event.text;
                       if (wbRuntime.stream !== controller) return;
                       setResult(prev => (prev && prev.status === 'streaming' ? { ...prev, raw } : prev));
@@ -5290,7 +5736,7 @@ window.__ModuleLoader__.load({
             } finally {
               if (wbRuntime.stream === controller) wbRuntime.stream = null;
             }
-          }, [code, language]);
+          }, [code, language, modelSettings.payload, modelSettings.loading]);
 
           const copyText = async (text, okMessage) => {
             try {
@@ -5407,7 +5853,8 @@ window.__ModuleLoader__.load({
             const head = h('div', { className: 'cm-result-head' },
               h('div', null,
                 h('h2', { className: 'cm-h2' }, t('resultTitle')),
-                h('p', { className: 'cm-sub' }, actionLabel)
+                h('p', { className: 'cm-sub' }, actionLabel),
+                modelRunLine(r.model) ? h('p', { className: 'cm-sub cm-model-run' }, modelRunLine(r.model)) : null
               ),
               h('button', { type: 'button', className: 'cm-icon-btn', onClick: closeResult, title: t('close'), 'aria-label': t('close') },
                 h(Icon, { name: 'x', size: 15 })
@@ -5691,17 +6138,18 @@ window.__ModuleLoader__.load({
                     onScroll: event => { if (gutterRef.current) gutterRef.current.scrollTop = event.target.scrollTop; },
                   })
                 ),
+                h(ModelSettingsPanel, { settings: modelSettings, disabled: streaming, scopeKind: 'fragments' }),
                 h('div', { className: 'cm-actions' },
-                  h('button', { type: 'button', className: 'cm-btn cm-btn-primary', disabled: !code.trim() || streaming, onClick: () => askAi('fix') },
+                  h('button', { type: 'button', className: 'cm-btn cm-btn-primary', disabled: !code.trim() || streaming || !modelReady, onClick: () => askAi('fix') },
                     h(Icon, { name: 'bolt', size: 14 }), t('act_fix')
                   ),
-                  h('button', { type: 'button', className: 'cm-btn', disabled: !code.trim() || streaming, onClick: () => askAi('review') },
+                  h('button', { type: 'button', className: 'cm-btn', disabled: !code.trim() || streaming || !modelReady, onClick: () => askAi('review') },
                     h(Icon, { name: 'review', size: 14 }), t('act_review')
                   ),
-                  h('button', { type: 'button', className: 'cm-btn', disabled: !code.trim() || streaming, onClick: () => askAi('explain') },
+                  h('button', { type: 'button', className: 'cm-btn', disabled: !code.trim() || streaming || !modelReady, onClick: () => askAi('explain') },
                     h(Icon, { name: 'chat', size: 14 }), t('act_explain')
                   ),
-                  h('button', { type: 'button', className: 'cm-btn', disabled: !code.trim() || streaming, onClick: () => askAi('improve') },
+                  h('button', { type: 'button', className: 'cm-btn', disabled: !code.trim() || streaming || !modelReady, onClick: () => askAi('improve') },
                     h(Icon, { name: 'spark', size: 14 }), t('act_improve')
                   ),
                   h('p', { className: 'cm-action-note' }, [t('workbenchHint'), t('modelNote'), t('disclaimer')].join(' · '))
@@ -5824,6 +6272,13 @@ window.__ModuleLoader__.load({
           const allProjects = buildProjectOptions(projects, workspaceItems, extraProjects);
           const selectedOption = allProjects.find(item => item.key === project) || null;
           const hasProject = Boolean(selectedOption && selectedOption.exists);
+          const modelSettings = useModelSettings({
+            project: selectedOption ? selectedOption.name : '',
+            projectPath: selectedOption && selectedOption.source !== 'book' ? selectedOption.path : '',
+            enabled: hasProject,
+          });
+          const modelReady = !modelSettings.loading
+            && (!modelSettings.payload || modelSettings.payload.effective.status === 'ready');
           const running = Boolean(run && run.status === 'running');
           const narrowPanel = panelWidth > 0 && panelWidth <= 720;
           const widePanel = panelWidth > 720;
@@ -5860,6 +6315,20 @@ window.__ModuleLoader__.load({
 
           const markFormChanged = () => {
             setFormRevision(value => (Number(value) || 0) + 1);
+          };
+
+          const projectModelSettings = {
+            ...modelSettings,
+            saveSelection: async (selection) => {
+              const saved = await modelSettings.saveSelection(selection);
+              if (saved) markFormChanged();
+              return saved;
+            },
+            clearPreference: async () => {
+              const cleared = await modelSettings.clearPreference();
+              if (cleared) markFormChanged();
+              return cleared;
+            },
           };
 
           const openDeleteConfirm = (item) => {
@@ -6659,10 +7128,10 @@ window.__ModuleLoader__.load({
             someSelected: groupFiles.some(file => Boolean(selected[file.path])),
           }));
           const selectedHidden = selectedPaths.length - effectivePaths.length;
-          const canRun = !blocked && hasProject && !running && !loadingProjects && !loadingFiles
+          const canRun = !blocked && hasProject && !running && !loadingProjects && !loadingFiles && modelReady
             && files.length > 0 && effectivePaths.length > 0 && !overLimit && !contextTooSmall;
 
-          const currentSignature = () => `${project}\n${effectivePaths.join('\n')}\n${question.trim()}`;
+          const currentSignature = () => `${project}\n${effectivePaths.join('\n')}\n${question.trim()}\nmodel:${modelSelectionFor(modelSettings.payload).mode}`;
 
           const noteLimitBlocked = (count, chars) => {
             if (count > 0) setLimitNotice({ count, chars });
@@ -6861,6 +7330,10 @@ window.__ModuleLoader__.load({
               showToast(t('auditNeedProject'));
               return;
             }
+            if (!modelReady) {
+              showToast(t('modelNotReady'));
+              return;
+            }
             const snapshotVisible = filterAuditFiles(files, activeCoverageFilter, query);
             const snapshotSelected = snapshotVisible.filter(file => selected[file.path]);
             const snapshotPaths = snapshotSelected.map(file => file.path);
@@ -6879,15 +7352,21 @@ window.__ModuleLoader__.load({
             }
             const snapshotQuestion = question.trim();
             const verify = Boolean(verifySevere);
+            const modelSelection = modelSelectionFor(modelSettings.payload);
+            const launchModel = modelSettings.payload && modelSettings.payload.effective
+              && modelSettings.payload.effective.status === 'ready'
+              ? modelSettings.payload.effective
+              : null;
             const hiddenRemaining = selectedPaths.filter(path => !snapshotPaths.includes(path));
             const controller = new AbortController();
             auditRuntime.controller = controller;
-            const signature = `${project}\n${snapshotPaths.join('\n')}\n${snapshotQuestion}\nverify:${verify ? '1' : '0'}`;
+            const signature = `${project}\n${snapshotPaths.join('\n')}\n${snapshotQuestion}\nverify:${verify ? '1' : '0'}\nmodel:${modelSelection.mode}`;
             const body = {
               project: selectedOption.name,
               files: snapshotPaths,
               question: snapshotQuestion,
               verifySevere: verify,
+              modelSelection,
             };
             if (selectedOption.source !== 'book') body.projectPath = selectedOption.path;
             const payload = JSON.stringify(body);
@@ -6917,6 +7396,7 @@ window.__ModuleLoader__.load({
               reportPath: '',
               generatedAt: '',
               evidence: null,
+              model: launchModel,
               verifySevere: verify,
               signature,
               formRevision: Number(formRevision) || 0,
@@ -6969,6 +7449,7 @@ window.__ModuleLoader__.load({
               let doneGeneratedAt = '';
               let doneEvidence = null;
               let doneFinalReport = '';
+              let doneModel = null;
               let doneDocumentReady;
               let doneDashboard = null;
               while (!finished) {
@@ -6988,6 +7469,7 @@ window.__ModuleLoader__.load({
                       setRun((prev) => (prev && prev.status === 'running' ? {
                         ...prev,
                         progress: event,
+                        ...(event.model && typeof event.model === 'object' ? { model: event.model } : {}),
                         ...(event.scan && typeof event.scan === 'object' ? { scan: event.scan } : {}),
                         ...(event.snapshot && typeof event.snapshot === 'object' ? { snapshot: event.snapshot } : {}),
                       } : prev));
@@ -7001,6 +7483,7 @@ window.__ModuleLoader__.load({
                         totalBatches: Number(event.totalBatches) || 0,
                         failedBatch: event.failedBatch || null,
                         memos: Array.isArray(event.memos) ? event.memos : [],
+                        model: event.model && typeof event.model === 'object' ? event.model : null,
                       };
                       finished = true;
                     } else if (event && event.type === 'error') {
@@ -7020,6 +7503,7 @@ window.__ModuleLoader__.load({
                       if (typeof event.generatedAt === 'string' && event.generatedAt) doneGeneratedAt = event.generatedAt;
                       if (typeof event.documentReady === 'boolean') doneDocumentReady = event.documentReady;
                       if (event.dashboard && typeof event.dashboard === 'object') doneDashboard = event.dashboard;
+                      if (event.model && typeof event.model === 'object') doneModel = event.model;
                       finished = true;
                     }
                   }
@@ -7035,6 +7519,7 @@ window.__ModuleLoader__.load({
                   status: 'partial',
                   partial: partialInfo,
                   error: partialInfo.reason,
+                  ...(partialInfo.model || prev.model ? { model: partialInfo.model || prev.model } : {}),
                 } : prev));
               } else if (controller.signal.aborted) {
                 setRun((prev) => (prev ? { ...prev, status: 'stopped', error: t('auditStoppedUnknown') } : prev));
@@ -7044,6 +7529,7 @@ window.__ModuleLoader__.load({
                 setRun((prev) => (prev ? {
                   ...prev,
                   status: 'done',
+                  ...(doneModel || prev.model ? { model: doneModel || prev.model } : {}),
                   ...(savedInfo ? { saved: savedInfo } : {}),
                   ...(saveErrorInfo ? { saveError: saveErrorInfo } : {}),
                   ...(coverageErrorInfo ? { coverageError: coverageErrorInfo } : {}),
@@ -7239,6 +7725,7 @@ window.__ModuleLoader__.load({
                       const sourceLabel = hasMentor ? ratingSourceText(item.ratingSource) : '';
                       const compactMeta = [
                         item.executor && item.executor !== 'unknown' ? executorText(item.executor) : '',
+                        modelRecordLine(item),
                         sourceLabel,
                         item.selfScore !== null && item.selfScore !== undefined && item.ratingSource !== 'self'
                           ? `${t('ratingSourceSelf')} ${formatScore(item.selfScore)}`
@@ -7481,6 +7968,7 @@ window.__ModuleLoader__.load({
                   ? h('p', { className: 'cm-note' }, t('auditNoProjects'))
                   : null,
                 !hasProject ? null : h(React.Fragment, null,
+                  h(ModelSettingsPanel, { settings: projectModelSettings, disabled: running, scopeKind: 'project' }),
                   h('div', { className: 'cm-audit-field' },
                     h('span', { className: 'cm-audit-label' }, t('auditQuestion')),
                     h('textarea', {
@@ -7885,6 +8373,7 @@ window.__ModuleLoader__.load({
             }, parsed);
             const metaProject = meta.project || saved.project || snapshot.project;
             const metaTs = meta.ts || saved.ts || saved.date || snapshot.generatedAt;
+            const savedModelLine = modelRecordLine(saved);
             const metaFiles = meta.entries;
             const metaCount = metaFiles.length > 0
               ? metaFiles.length
@@ -7948,10 +8437,10 @@ window.__ModuleLoader__.load({
                         h('strong', null, t('auditMetaChannel') + ': '),
                         channelText(saved.channel))
                     : null,
-                  saved.model
+                  savedModelLine
                     ? h('span', { className: 'cm-audit-authorship-item' },
                         h('strong', null, t('auditMetaModel') + ': '),
-                        saved.model)
+                        savedModelLine)
                     : null,
                   saved.pluginVersion
                     ? h('span', { className: 'cm-audit-authorship-item' },
@@ -8079,11 +8568,15 @@ window.__ModuleLoader__.load({
               || (savedItem && savedItem.version)
               || r.version
               || '';
+            const runModelInfo = r.model || (r.progress && r.progress.model) || null;
             const head = h('div', { className: 'cm-result-head' },
               h('div', null,
                 h('h2', { className: 'cm-h2' }, t('auditReportTitle')),
                 h('p', { className: 'cm-sub' },
-                  [r.projectName || projectLabel, (snapshotInfo?.generatedAt || r.finishedAt || r.generatedAt) && formatDateTime(snapshotInfo?.generatedAt || r.finishedAt || r.generatedAt)].filter(Boolean).join(' · '))
+                  [r.projectName || projectLabel, (snapshotInfo?.generatedAt || r.finishedAt || r.generatedAt) && formatDateTime(snapshotInfo?.generatedAt || r.finishedAt || r.generatedAt)].filter(Boolean).join(' · ')),
+                modelRunLine(runModelInfo)
+                  ? h('p', { className: 'cm-sub cm-model-run' }, modelRunLine(runModelInfo))
+                  : null
               ),
               hasReport && !running ? readingToggle() : null,
               projectWarning(r.projectName)

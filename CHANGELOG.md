@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.0] — 2026-01-01
+
+### Added
+
+- Choose a provider, model and Reasoning Effort from the live DSH catalogue in snippet check and project audit, or inherit the DSH defaults.
+- Save preferences per project or for fragments in `progress/model-preferences.json`. Saved choices survive project switches and are not overwritten by changes to the DSH default.
+- Show the effective model and Reasoning Effort before launch, while a check is running, and in report headers, history and the saved report view. Reports record the selection source and reasoning effort source.
+- Localized model settings for English, Russian and Chinese.
+
+### Fixed
+
+- A removed provider, model or unsupported effort is reported as unavailable before any request is sent, instead of falling back silently. Each check freezes its selection, including re-verification requests.
+
 ## [0.3.7] — 2026-12-31
 
 ### Changed

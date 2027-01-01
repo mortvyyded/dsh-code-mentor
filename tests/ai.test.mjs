@@ -234,8 +234,10 @@ test('AI route streams model text and a done event', async () => {
     assert.match(calls[0].messages[0].content[0].text, /print\(0\)/);
     assert.equal(calls[0].signal.aborted, false);
     const events = eventsOf(response);
-    assert.deepEqual(events.map(event => event.type), ['delta', 'delta', 'done']);
-    assert.equal(events[0].text + events[1].text, '<<<CODE_MENTOR_FIXED\nprint(1)\nCODE_MENTOR_FIXED>>>');
+    assert.deepEqual(events.map(event => event.type), ['start', 'delta', 'delta', 'done']);
+    assert.equal(events[1].text + events[2].text, '<<<CODE_MENTOR_FIXED\nprint(1)\nCODE_MENTOR_FIXED>>>');
+    assert.equal(events[0].model.provider, 'deepseek-official');
+    assert.equal(events[0].model.reasoningEffort, 'high');
   } finally {
     dispose();
   }
@@ -248,8 +250,8 @@ test('AI route reports a provider error as an SSE error event', async () => {
     const response = responseMock();
     await aiRoute.handler(requestStream({ action: 'explain', code: 'x = 1' }), response);
     const events = eventsOf(response);
-    assert.deepEqual(events.map(event => event.type), ['error']);
-    assert.match(events[0].message, /вход/);
+    assert.deepEqual(events.map(event => event.type), ['start', 'error']);
+    assert.match(events[1].message, /вход/);
   } finally {
     dispose();
   }
@@ -266,7 +268,7 @@ test('AI route does not report done when generation was aborted or the stream ha
       const response = responseMock();
       await aiRoute.handler(requestStream({ action: 'fix', code: 'x = 1' }), response);
       const eventTypes = eventsOf(response).map(event => event.type);
-      assert.deepEqual(eventTypes, ['delta', 'error']);
+      assert.deepEqual(eventTypes, ['start', 'delta', 'error']);
     } finally {
       dispose();
     }
@@ -298,7 +300,7 @@ test('AI route aborts the model signal when the browser closes the connection', 
     response.listeners.close();
     await pending;
     assert.equal(captured.signal.aborted, true);
-    assert.deepEqual(eventsOf(response).map(event => event.type), ['delta']);
+    assert.deepEqual(eventsOf(response).map(event => event.type), ['start', 'delta']);
   } finally {
     dispose();
   }
@@ -318,9 +320,9 @@ test('AI route reports a thrown model error without raw details', async () => {
     const response = responseMock();
     await aiRoute.handler(requestStream({ action: 'fix', code: 'x = 1' }), response);
     const events = eventsOf(response);
-    assert.deepEqual(events.map(event => event.type), ['error']);
-    assert.match(events[0].message, /ограничила|повтори/i);
-    assert.doesNotMatch(events[0].message, /provider stack secret/);
+    assert.deepEqual(events.map(event => event.type), ['start', 'error']);
+    assert.match(events[1].message, /ограничила|повтори/i);
+    assert.doesNotMatch(events[1].message, /provider stack secret/);
   } finally {
     dispose();
   }
