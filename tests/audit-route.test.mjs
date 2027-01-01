@@ -85,6 +85,83 @@ test('project audit routes list files and stream a one-batch report', async () =
   });
 });
 
+test('project audit uses a one-time model selection without saving a project preference', async () => {
+  await withProject(async ({ workspace }) => {
+    const calls = [];
+    const catalog = {
+      default: { provider: 'mock', model: 'mock-1' },
+      routableProviders: ['mock', 'deepseek-official'],
+      groups: [
+        { id: 'mock', name: 'Mock', models: [{ id: 'mock-1', name: 'Mock One' }] },
+        {
+          id: 'deepseek-official',
+          name: 'DeepSeek Official',
+          models: [{
+            id: 'deepseek-flash',
+            name: 'DeepSeek Flash',
+            reasoning: {
+              efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }],
+              defaultEffort: 'high',
+            },
+          }],
+        },
+      ],
+    };
+    const llm = {
+      stream(options) {
+        calls.push(options);
+        return (async function* () {
+          yield { type: 'text-delta', index: 0, text: MODEL_ONE_BATCH_TEXT };
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })();
+      },
+      async resolveModelInfo() {
+        return { context: { contextWindow: 128000 } };
+      },
+    };
+    const routes = mount(workspace, {
+      llm,
+      agentDefaultModel: { currentSelection: () => ({ provider: 'mock', model: 'mock-1' }) },
+      modelController: { catalog: async () => catalog },
+    });
+    const route = routes.find(item => item.path === '/api/code-mentor/audit');
+    const audit = await callSse(route, {
+      project: 'Demo',
+      files: ['src/hello.py'],
+      question: '',
+      modelSelection: {
+        mode: 'once',
+        provider: 'deepseek-official',
+        model: 'deepseek-flash',
+        reasoningEffort: 'low',
+      },
+    });
+    assert.equal(audit.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].provider, 'deepseek-official');
+    assert.equal(calls[0].model, 'deepseek-flash');
+    assert.equal(calls[0].reasoningEffort, 'low');
+    const preparing = audit.events.find(event => event.type === 'progress' && event.phase === 'preparing');
+    assert.equal(preparing.model.source, 'once');
+    assert.equal(preparing.model.providerName, 'DeepSeek Official');
+    assert.equal(preparing.model.modelName, 'DeepSeek Flash');
+    assert.equal(preparing.model.reasoningEffortName, 'Low');
+    assert.equal(preparing.model.reasoningEffortSource, 'explicit');
+    const done = audit.events.find(event => event.type === 'done');
+    assert.ok(done && done.saved);
+    const report = await readFile(path.join(workspace, done.saved.reportPath), 'utf8');
+    assert.match(report, /DeepSeek Flash \(deepseek-flash\)/);
+    assert.match(report, /разовый выбор при запуске/);
+    let prefExists = true;
+    try {
+      await readFile(path.join(workspace, 'progress', 'model-preferences.json'), 'utf8');
+    } catch {
+      prefExists = false;
+    }
+    assert.equal(prefExists, false, 'one-time audit selection must not create project preferences');
+  });
+});
+
 test('project audit accepts an explicit folder outside projects.md', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-audit-path-'));
   try {

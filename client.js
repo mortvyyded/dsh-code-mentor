@@ -186,6 +186,13 @@ window.__ModuleLoader__.load({
         modelSourceInherit: 'Наследовать настройки DSH',
         modelSourceCustom: 'Своя модель для фрагментов',
         modelSourceCustomProject: 'Своя модель для проекта',
+        modelSourceOnce: 'Только для этой проверки',
+        modelSourceOnceProject: 'Только для этого аудита',
+        modelSettingsExpand: 'Настроить',
+        modelSettingsCollapse: 'Свернуть',
+        modelOnceTag: 'только для этой проверки',
+        modelOnceTagProject: 'только для этого аудита',
+        modelOnceHint: 'Выбор не сохраняется и действует до конца текущей проверки.',
         modelProvider: 'Провайдер',
         modelModel: 'Модель',
         modelEffort: 'Reasoning Effort',
@@ -813,6 +820,13 @@ window.__ModuleLoader__.load({
         modelSourceInherit: 'Inherit DSH settings',
         modelSourceCustom: 'Custom model for snippets',
         modelSourceCustomProject: 'Custom model for this project',
+        modelSourceOnce: 'Only for this check',
+        modelSourceOnceProject: 'Only for this audit',
+        modelSettingsExpand: 'Configure',
+        modelSettingsCollapse: 'Collapse',
+        modelOnceTag: 'for this check only',
+        modelOnceTagProject: 'for this audit only',
+        modelOnceHint: 'This choice is not saved and applies only until the current check ends.',
         modelProvider: 'Provider',
         modelModel: 'Model',
         modelEffort: 'Reasoning Effort',
@@ -1440,6 +1454,13 @@ window.__ModuleLoader__.load({
         modelSourceInherit: '继承 DSH 设置',
         modelSourceCustom: '代码片段使用自定义模型',
         modelSourceCustomProject: '此项目使用自定义模型',
+        modelSourceOnce: '仅本次检查',
+        modelSourceOnceProject: '仅本次审计',
+        modelSettingsExpand: '设置',
+        modelSettingsCollapse: '收起',
+        modelOnceTag: '仅本次检查',
+        modelOnceTagProject: '仅本次审计',
+        modelOnceHint: '此选择不会保存，仅在本次检查结束前生效。',
         modelProvider: '提供商',
         modelModel: '模型',
         modelEffort: '推理强度',
@@ -2147,9 +2168,15 @@ window.__ModuleLoader__.load({
       .cm-audit-label{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary);}
       .cm-audit-sub{font-size:11px;color:var(--dsw-alias-label-secondary);line-height:1.45;margin:0;}
       .cm-model-settings{display:flex;flex-direction:column;gap:8px;padding:10px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-layer-2);min-width:0;}
+      .cm-model-settings.is-collapsed{gap:6px;padding:8px 11px;}
       .cm-model-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
       .cm-model-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
+      .cm-model-head-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex:none;}
+      .cm-model-toggle{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
       .cm-model-status{font-size:10.5px;color:var(--dsw-alias-label-secondary);}
+      .cm-model-compact{margin:0;font-size:11.5px;line-height:1.45;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;}
+      .cm-model-compact strong{color:var(--dsw-alias-label-primary);}
+      .cm-model-compact.is-warning{color:var(--cm-text-warn);}
       .cm-model-status.is-error{color:var(--cm-text-error);}
       .cm-model-controls{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;min-width:0;}
       .cm-model-field{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 150px;}
@@ -2379,6 +2406,7 @@ window.__ModuleLoader__.load({
       .cm-quality-details .cm-quality{padding:0;border:0;}
       @media (max-width:780px){
         .cm-panel-modes{align-items:flex-start;flex-direction:column;}
+        .cm-model-field{flex-basis:100%;}
       }
       @media (prefers-reduced-motion: reduce){
         .cm-root *,.cm-root *::before,.cm-root *::after{
@@ -4669,11 +4697,70 @@ window.__ModuleLoader__.load({
           return parts.join(' · ');
         }
 
-        function modelEffectiveLine(effective) {
+        function modelEffectiveLine(effective, onceTag) {
           const line = modelRecordLine(effective);
           if (!line) return '';
-          const tag = effective.source === 'dsh' ? t('modelInheritedTag') : effective.source === 'saved' ? t('modelSavedTag') : '';
+          const tag = effective.source === 'dsh'
+            ? t('modelInheritedTag')
+            : effective.source === 'saved'
+              ? t('modelSavedTag')
+              : effective.source === 'once'
+                ? (onceTag || t('modelOnceTag'))
+                : '';
           return tag ? `${line} (${tag})` : line;
+        }
+
+        function previewModelSelection(payload, selection) {
+          const unavailable = (provider, model, issue) => ({
+            status: 'unavailable',
+            source: 'once',
+            provider: provider ? provider.id : null,
+            providerName: provider ? provider.name || provider.id : null,
+            model: model ? model.id : null,
+            modelName: model ? model.name || model.id : null,
+            reasoningEffort: null,
+            reasoningEffortName: null,
+            reasoningEffortSource: 'unknown',
+            issue,
+          });
+          const base = selection && selection.provider && selection.model ? selection : null;
+          if (!base) return unavailable(null, null, 'invalid-model-selection');
+          const catalog = payload && payload.catalog;
+          if (!catalog || catalog.available !== true) {
+            return unavailable({ id: base.provider, name: base.provider }, { id: base.model, name: base.model }, 'selection-catalog-unavailable');
+          }
+          const provider = (Array.isArray(catalog.providers) ? catalog.providers : []).find(item => item.id === base.provider) || null;
+          if (!provider) {
+            return unavailable({ id: base.provider, name: base.provider }, { id: base.model, name: base.model }, 'selection-provider-unavailable');
+          }
+          const model = (Array.isArray(provider.models) ? provider.models : []).find(item => item.id === base.model) || null;
+          if (!model) return unavailable(provider, { id: base.model, name: base.model }, 'selection-model-unavailable');
+          const explicit = base.reasoningEffort !== undefined && base.reasoningEffort !== null && base.reasoningEffort !== '';
+          const efforts = model.reasoning && Array.isArray(model.reasoning.efforts) ? model.reasoning.efforts : [];
+          let reasoning;
+          if (explicit) {
+            if (!model.reasoning) return unavailable(provider, model, 'selection-effort-unsupported');
+            const entry = efforts.find(item => item.id === base.reasoningEffort);
+            if (!entry) return unavailable(provider, model, 'selection-effort-unavailable');
+            reasoning = { effort: base.reasoningEffort, name: entry.name || base.reasoningEffort, source: 'explicit' };
+          } else if (model.reasoning) {
+            const preferred = efforts.find(item => item.id === model.reasoning.defaultEffort);
+            reasoning = { effort: null, name: preferred ? preferred.name || preferred.id : null, source: 'provider-default' };
+          } else {
+            reasoning = { effort: null, name: null, source: 'unsupported' };
+          }
+          return {
+            status: 'ready',
+            source: 'once',
+            provider: provider.id,
+            providerName: provider.name || provider.id,
+            model: model.id,
+            modelName: model.name || model.id,
+            reasoningEffort: reasoning.effort,
+            reasoningEffortName: reasoning.name,
+            reasoningEffortSource: reasoning.source,
+            issue: null,
+          };
         }
 
         function modelIssueText(issue) {
@@ -4695,6 +4782,7 @@ window.__ModuleLoader__.load({
             case 'model-preferences-unavailable': return t('modelIssueService');
             case 'model-settings-unavailable': return t('modelIssueService');
             case 'ai-unavailable': return t('modelIssueService');
+            case 'invalid-model-selection': return t('modelIssueGeneric');
             default: return t('modelIssueGeneric');
           }
         }
@@ -4704,18 +4792,39 @@ window.__ModuleLoader__.load({
           return line ? fill(t('modelDuringRun'), { model: line }) : '';
         }
 
-        function modelSelectionFor(payload) {
+        function modelSelectionFor(payload, runOnce) {
+          if (runOnce && runOnce.provider && runOnce.model) {
+            return {
+              mode: 'once',
+              provider: runOnce.provider,
+              model: runOnce.model,
+              ...(runOnce.reasoningEffort ? { reasoningEffort: runOnce.reasoningEffort } : {}),
+            };
+          }
           return payload && payload.preference ? { mode: 'saved' } : { mode: 'inherit' };
+        }
+
+        function modelEffectiveFor(payload, runOnce) {
+          if (runOnce) return previewModelSelection(payload, runOnce);
+          return payload && payload.effective ? payload.effective : null;
+        }
+
+        function modelSelectionSignature(selection) {
+          if (!selection) return 'inherit';
+          if (selection.mode !== 'once') return selection.mode;
+          return `once:${selection.provider}:${selection.model}:${selection.reasoningEffort || 'default'}`;
         }
 
         function useModelSettings({ project = '', projectPath = '', enabled = true } = {}) {
           const [state, setState] = useState({ loading: Boolean(enabled), saving: false, payload: null, error: '' });
+          const [runOnce, setRunOnce] = useState(null);
           const seqRef = useRef(0);
           const scopeRef = useRef({ project, projectPath });
           scopeRef.current = { project, projectPath };
 
           const load = useCallback(async () => {
             const seq = ++seqRef.current;
+            setRunOnce(null);
             if (!enabled) {
               setState({ loading: false, saving: false, payload: null, error: '' });
               return;
@@ -4776,6 +4885,7 @@ window.__ModuleLoader__.load({
               if (!payload || typeof payload !== 'object' || !payload.effective) throw new Error(t('modelSettingsSaveError'));
               if (seq !== seqRef.current) return false;
               setState({ loading: false, saving: false, payload, error: '' });
+              setRunOnce(null);
               return true;
             } catch (reason) {
               if (seq === seqRef.current) {
@@ -4791,20 +4901,37 @@ window.__ModuleLoader__.load({
           }), [request]);
           const clearPreference = useCallback(() => request({ action: 'clear' }), [request]);
           const reload = useCallback(() => { load(); }, [load]);
-          return { ...state, reload, saveSelection, clearPreference };
+          const effective = modelEffectiveFor(state.payload, runOnce);
+          const selection = modelSelectionFor(state.payload, runOnce);
+          const ready = !state.loading && (!state.payload || (effective && effective.status === 'ready'));
+          return {
+            ...state,
+            effective,
+            selection,
+            ready,
+            runOnce,
+            setRunOnce,
+            reload,
+            saveSelection,
+            clearPreference,
+          };
         }
 
         function ModelSettingsPanel({ settings, disabled = false, scopeKind = 'fragments' }) {
-          const { loading, saving, payload, error, reload, saveSelection, clearPreference } = settings;
+          const { loading, saving, payload, error, reload, saveSelection, clearPreference, runOnce, setRunOnce, effective } = settings;
+          const [expanded, setExpanded] = useState(false);
+          const [draftMode, setDraftMode] = useState(null);
+          const [pendingSelection, setPendingSelection] = useState(null);
+          const bodyId = useUniqueId('cm-model-body');
           const catalog = payload && payload.catalog && typeof payload.catalog === 'object'
             ? payload.catalog
             : { available: false, providers: [], failures: [] };
           const providers = Array.isArray(catalog.providers) ? catalog.providers : [];
           const preference = payload && payload.preference ? payload.preference : null;
-          const effective = payload && payload.effective ? payload.effective : null;
-          const mode = preference ? 'custom' : 'inherit';
-          const controlsDisabled = disabled || saving || loading || !payload;
-          const currentProviderId = preference ? preference.provider : '';
+          const mode = draftMode || (preference ? 'custom' : 'inherit');
+          const selection = mode === 'once' ? runOnce : mode === 'custom' ? (preference || pendingSelection) : null;
+          const controlsDisabled = disabled || saving || loading || !payload || Boolean(pendingSelection);
+          const currentProviderId = selection ? selection.provider : '';
           const providerEntry = providers.find(item => item.id === currentProviderId) || null;
           const providerOptions = providers.map(item => ({
             id: item.id,
@@ -4816,7 +4943,7 @@ window.__ModuleLoader__.load({
             providerOptions.push({ id: currentProviderId, name, unavailable: true });
           }
           const providerModels = providerEntry && Array.isArray(providerEntry.models) ? providerEntry.models : [];
-          const currentModelId = preference ? preference.model : '';
+          const currentModelId = selection ? selection.model : '';
           const modelEntry = providerModels.find(item => item.id === currentModelId) || null;
           const modelOptions = providerModels.map(item => ({ id: item.id, name: item.name || item.id, unavailable: false }));
           if (currentModelId && !modelEntry) {
@@ -4825,7 +4952,7 @@ window.__ModuleLoader__.load({
           }
           const efforts = modelEntry && modelEntry.reasoning && Array.isArray(modelEntry.reasoning.efforts) ? modelEntry.reasoning.efforts : [];
           const effortSupported = Boolean(modelEntry && modelEntry.reasoning && efforts.length > 0);
-          const currentEffort = preference && preference.reasoningEffort ? preference.reasoningEffort : '';
+          const currentEffort = selection && selection.reasoningEffort ? selection.reasoningEffort : '';
           const effortOptions = efforts.map(item => ({ id: item.id, name: item.name || item.id, unavailable: false }));
           if (currentEffort && !efforts.some(item => item.id === currentEffort)) {
             const name = effective && effective.reasoningEffort === currentEffort && effective.reasoningEffortName ? effective.reasoningEffortName : currentEffort;
@@ -4853,30 +4980,84 @@ window.__ModuleLoader__.load({
             return selection;
           };
 
+          useEffect(() => {
+            setDraftMode(null);
+            setPendingSelection(null);
+          }, [payload]);
+
+          useEffect(() => {
+            if (draftMode === 'once' && !runOnce) setDraftMode(null);
+          }, [draftMode, runOnce]);
+
+          const selectionFrom = (providerId, modelId, effort) => {
+            const next = { provider: providerId, model: modelId };
+            if (effort) next.reasoningEffort = effort;
+            return next;
+          };
+
+          const persistSelection = async (next) => {
+            setPendingSelection(next);
+            const saved = await saveSelection(next);
+            if (!saved) setPendingSelection(null);
+          };
+
           const onModeChange = async (event) => {
             const next = event.target.value;
             if (next === mode) return;
-            if (next === 'inherit') {
-              await clearPreference();
+            if (next === 'once') {
+              const initial = (mode === 'custom' && pendingSelection)
+                || (preference ? selectionFrom(preference.provider, preference.model, preference.reasoningEffort) : null)
+                || (mode === 'once' && runOnce)
+                || pickInitialSelection();
+              if (!initial) return;
+              setDraftMode('once');
+              setRunOnce(initial);
               return;
             }
-            const initial = pickInitialSelection();
-            if (initial) await saveSelection(initial);
+            setRunOnce(null);
+            if (next === 'inherit') {
+              setDraftMode('inherit');
+              setPendingSelection(null);
+              if (preference) await clearPreference();
+              setDraftMode(null);
+              return;
+            }
+            const initial = (mode === 'once' && runOnce)
+              || (mode === 'custom' && pendingSelection)
+              || (preference ? selectionFrom(preference.provider, preference.model, preference.reasoningEffort) : null)
+              || pickInitialSelection();
+            if (!initial) return;
+            setDraftMode('custom');
+            await persistSelection(initial);
           };
           const onProviderChange = async (event) => {
             const provider = providers.find(item => item.id === event.target.value);
             const model = provider && Array.isArray(provider.models) ? provider.models[0] : null;
-            if (provider && model) await saveSelection({ provider: provider.id, model: model.id });
+            if (!provider || !model) return;
+            const next = selectionFrom(provider.id, model.id, '');
+            if (mode === 'once') {
+              setRunOnce(next);
+              return;
+            }
+            await persistSelection(next);
           };
           const onModelChange = async (event) => {
             if (!currentProviderId || !event.target.value) return;
-            await saveSelection({ provider: currentProviderId, model: event.target.value });
+            const next = selectionFrom(currentProviderId, event.target.value, '');
+            if (mode === 'once') {
+              setRunOnce(next);
+              return;
+            }
+            await persistSelection(next);
           };
           const onEffortChange = async (event) => {
             if (!currentProviderId || !currentModelId) return;
-            const selection = { provider: currentProviderId, model: currentModelId };
-            if (event.target.value) selection.reasoningEffort = event.target.value;
-            await saveSelection(selection);
+            const next = selectionFrom(currentProviderId, currentModelId, event.target.value);
+            if (mode === 'once') {
+              setRunOnce(next);
+              return;
+            }
+            await persistSelection(next);
           };
 
           const renderSelect = (labelKey, value, onChange, options, selectDisabled, placeholderKey) => h('label', { key: labelKey, className: 'cm-model-field' },
@@ -4892,10 +5073,11 @@ window.__ModuleLoader__.load({
             h('span', { className: 'cm-audit-label' }, t('modelSettingsSource')),
             h('select', { className: 'cm-select cm-model-select', value: mode, disabled: controlsDisabled, onChange: onModeChange },
               h('option', { value: 'inherit' }, t('modelSourceInherit')),
-              h('option', { value: 'custom', disabled: !catalog.available }, t(scopeKind === 'project' ? 'modelSourceCustomProject' : 'modelSourceCustom'))
+              h('option', { value: 'custom', disabled: !catalog.available || providers.length === 0 }, t(scopeKind === 'project' ? 'modelSourceCustomProject' : 'modelSourceCustom')),
+              h('option', { value: 'once', disabled: !catalog.available || providers.length === 0 }, t(scopeKind === 'project' ? 'modelSourceOnceProject' : 'modelSourceOnce'))
             )
           )];
-          if (mode === 'custom') {
+          if (mode === 'custom' || mode === 'once') {
             controls.push(renderSelect('modelProvider', currentProviderId, onProviderChange, providerOptions, controlsDisabled || !providerOptions.length));
             controls.push(renderSelect('modelModel', currentModelId, onModelChange, modelOptions, controlsDisabled || !modelOptions.length));
             if (effortSupported) {
@@ -4908,45 +5090,73 @@ window.__ModuleLoader__.load({
             }
           }
 
-          return h('section', { className: 'cm-model-settings', 'aria-label': t('modelSettingsTitle') },
+          const effectiveBlock = effective ? (effective.status === 'ready'
+            ? h('p', { className: 'cm-model-effective', role: 'status' },
+              h('strong', null, `${t('modelEffective')}: `),
+              modelEffectiveLine(effective, scopeKind === 'project' ? t('modelOnceTagProject') : t('modelOnceTag'))
+            )
+            : h('p', { className: 'cm-model-effective is-warning', role: 'alert' },
+              h('strong', null, `${t('modelEffective')}: `),
+              modelIssueText(effective.issue)
+            )) : null;
+
+          return h('section', { className: cx('cm-model-settings', !expanded && 'is-collapsed'), 'aria-label': t('modelSettingsTitle') },
             h('div', { className: 'cm-model-head' },
               h('div', { className: 'cm-model-heading' },
                 h('span', { className: 'cm-audit-label' }, t('modelSettingsTitle')),
                 loading ? h('span', { className: 'cm-model-status', role: 'status' }, t('modelLoading')) : null,
                 saving ? h('span', { className: 'cm-model-status', role: 'status' }, t('modelSaving')) : null
               ),
-              h('button', { type: 'button', className: 'cm-mini-btn', disabled: controlsDisabled, onClick: reload, title: t('modelRefresh'), 'aria-label': t('modelRefresh') },
-                h(Icon, { name: 'refresh', size: 12 })
+              h('div', { className: 'cm-model-head-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'cm-mini-btn cm-model-toggle',
+                  'aria-expanded': expanded,
+                  'aria-controls': bodyId,
+                  title: expanded ? t('modelSettingsCollapse') : t('modelSettingsExpand'),
+                  onClick: () => setExpanded(value => !value),
+                },
+                  h('span', null, expanded ? t('modelSettingsCollapse') : t('modelSettingsExpand')),
+                  h('span', { 'aria-hidden': 'true' }, expanded ? '▴' : '▾')
+                ),
+                h('button', { type: 'button', className: 'cm-mini-btn', disabled: controlsDisabled, onClick: reload, title: t('modelRefresh'), 'aria-label': t('modelRefresh') },
+                  h(Icon, { name: 'refresh', size: 12 })
+                )
               )
             ),
             error ? h('div', { className: 'cm-audit-warning', role: 'alert' },
               h('span', null, error),
               h('button', { type: 'button', className: 'cm-mini-btn', disabled: loading || saving, onClick: reload }, t('retry'))
             ) : null,
-            !payload ? (!loading && !error ? h('p', { className: 'cm-audit-sub' }, t('modelSettingsLoadError')) : null) : h(React.Fragment, null,
-              h('div', { className: 'cm-model-controls' }, controls),
-              effective ? (effective.status === 'ready'
-                ? h('p', { className: 'cm-model-effective', role: 'status' },
-                  h('strong', null, `${t('modelEffective')}: `),
-                  modelEffectiveLine(effective)
-                )
-                : h('p', { className: 'cm-model-effective is-warning', role: 'alert' },
-                  h('strong', null, `${t('modelEffective')}: `),
-                  modelIssueText(effective.issue)
-                )) : null,
-              catalog.available === false && effective && effective.issue !== 'catalog-unavailable'
-                ? h('p', { className: 'cm-audit-sub' }, t('modelCatalogUnavailable'))
-                : null,
-              !preference && catalog.available && providers.length === 0
-                ? h('p', { className: 'cm-audit-sub' }, t('modelCatalogEmpty'))
-                : null,
-              Array.isArray(catalog.failures) && catalog.failures.length
-                ? h('p', { className: 'cm-audit-sub' }, fill(t('modelCatalogFailures'), {
-                  providers: catalog.failures.map(item => item.name || item.id).join(', '),
-                }))
-                : null,
-              h('p', { className: 'cm-audit-sub' }, t('modelSettingsSavedHint'))
-            )
+            !payload ? (!loading && !error ? h('p', { className: 'cm-audit-sub' }, t('modelSettingsLoadError')) : null)
+              : h('div', { id: bodyId, className: 'cm-model-body' },
+                !expanded
+                  ? (effective ? (effective.status === 'ready'
+                    ? h('p', { className: 'cm-model-compact', role: 'status' },
+                      h('strong', null, `${t('modelEffective')}: `),
+                      modelEffectiveLine(effective, scopeKind === 'project' ? t('modelOnceTagProject') : t('modelOnceTag'))
+                    )
+                    : h('p', { className: 'cm-model-compact is-warning', role: 'alert' },
+                      h('strong', null, `${t('modelEffective')}: `),
+                      modelIssueText(effective.issue)
+                    )) : null)
+                  : h(React.Fragment, null,
+                    h('div', { className: 'cm-model-controls' }, controls),
+                    effectiveBlock,
+                    catalog.available === false && effective && effective.issue !== 'catalog-unavailable'
+                      ? h('p', { className: 'cm-audit-sub' }, t('modelCatalogUnavailable'))
+                      : null,
+                    !preference && catalog.available && providers.length === 0
+                      ? h('p', { className: 'cm-audit-sub' }, t('modelCatalogEmpty'))
+                      : null,
+                    Array.isArray(catalog.failures) && catalog.failures.length
+                      ? h('p', { className: 'cm-audit-sub' }, fill(t('modelCatalogFailures'), {
+                        providers: catalog.failures.map(item => item.name || item.id).join(', '),
+                      }))
+                      : null,
+                    h('p', { className: 'cm-audit-sub' }, t(mode === 'once' ? 'modelOnceHint' : 'modelSettingsSavedHint'))
+                  )
+              )
           );
         }
 
@@ -5571,12 +5781,21 @@ window.__ModuleLoader__.load({
 
           const streaming = Boolean(result && result.status === 'streaming');
           const busyNow = streaming || auditBusy;
-          const modelReady = !modelSettings.loading
-            && (!modelSettings.payload || modelSettings.payload.effective.status === 'ready');
+          const modelReady = modelSettings.ready;
+          const wasStreamingRef = useRef(false);
 
           useEffect(() => {
             if (onBusyChange) onBusyChange(busyNow);
           }, [busyNow, onBusyChange]);
+
+          useEffect(() => {
+            if (streaming) {
+              wasStreamingRef.current = true;
+            } else if (wasStreamingRef.current) {
+              wasStreamingRef.current = false;
+              modelSettings.setRunOnce(null);
+            }
+          }, [streaming, modelSettings.setRunOnce]);
 
           useEffect(() => () => {
             if (onBusyChange) onBusyChange(false);
@@ -5605,8 +5824,8 @@ window.__ModuleLoader__.load({
               showToast(t('modelNotReady'));
               return;
             }
-            const selection = modelSelectionFor(modelSettings.payload);
-            const launchModel = modelSettings.payload && modelSettings.payload.effective ? modelSettings.payload.effective : null;
+            const selection = modelSettings.selection;
+            const launchModel = modelSettings.effective && modelSettings.effective.status === 'ready' ? modelSettings.effective : null;
             if (wbRuntime.stream) {
               try { wbRuntime.stream.abort(); } catch {}
               wbRuntime.stream = null;
@@ -5736,7 +5955,7 @@ window.__ModuleLoader__.load({
             } finally {
               if (wbRuntime.stream === controller) wbRuntime.stream = null;
             }
-          }, [code, language, modelSettings.payload, modelSettings.loading]);
+          }, [code, language, modelSettings.selection, modelSettings.effective, modelSettings.ready]);
 
           const copyText = async (text, okMessage) => {
             try {
@@ -6277,9 +6496,17 @@ window.__ModuleLoader__.load({
             projectPath: selectedOption && selectedOption.source !== 'book' ? selectedOption.path : '',
             enabled: hasProject,
           });
-          const modelReady = !modelSettings.loading
-            && (!modelSettings.payload || modelSettings.payload.effective.status === 'ready');
+          const modelReady = modelSettings.ready;
           const running = Boolean(run && run.status === 'running');
+          const wasRunningRef = useRef(false);
+          useEffect(() => {
+            if (running) {
+              wasRunningRef.current = true;
+            } else if (wasRunningRef.current) {
+              wasRunningRef.current = false;
+              modelSettings.setRunOnce(null);
+            }
+          }, [running, modelSettings.setRunOnce]);
           const narrowPanel = panelWidth > 0 && panelWidth <= 720;
           const widePanel = panelWidth > 720;
           const projectLabel = hasProject ? projectName(selectedOption.name, t) : '';
@@ -7131,7 +7358,7 @@ window.__ModuleLoader__.load({
           const canRun = !blocked && hasProject && !running && !loadingProjects && !loadingFiles && modelReady
             && files.length > 0 && effectivePaths.length > 0 && !overLimit && !contextTooSmall;
 
-          const currentSignature = () => `${project}\n${effectivePaths.join('\n')}\n${question.trim()}\nmodel:${modelSelectionFor(modelSettings.payload).mode}`;
+          const currentSignature = () => `${project}\n${effectivePaths.join('\n')}\n${question.trim()}\nmodel:${modelSelectionSignature(modelSettings.selection)}`;
 
           const noteLimitBlocked = (count, chars) => {
             if (count > 0) setLimitNotice({ count, chars });
@@ -7352,15 +7579,15 @@ window.__ModuleLoader__.load({
             }
             const snapshotQuestion = question.trim();
             const verify = Boolean(verifySevere);
-            const modelSelection = modelSelectionFor(modelSettings.payload);
-            const launchModel = modelSettings.payload && modelSettings.payload.effective
-              && modelSettings.payload.effective.status === 'ready'
-              ? modelSettings.payload.effective
+            const modelSelection = modelSettings.selection;
+            const launchModel = modelSettings.effective
+              && modelSettings.effective.status === 'ready'
+              ? modelSettings.effective
               : null;
             const hiddenRemaining = selectedPaths.filter(path => !snapshotPaths.includes(path));
             const controller = new AbortController();
             auditRuntime.controller = controller;
-            const signature = `${project}\n${snapshotPaths.join('\n')}\n${snapshotQuestion}\nverify:${verify ? '1' : '0'}\nmodel:${modelSelection.mode}`;
+            const signature = `${project}\n${snapshotPaths.join('\n')}\n${snapshotQuestion}\nverify:${verify ? '1' : '0'}\nmodel:${modelSelectionSignature(modelSelection)}`;
             const body = {
               project: selectedOption.name,
               files: snapshotPaths,

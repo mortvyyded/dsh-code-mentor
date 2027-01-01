@@ -41,6 +41,8 @@ Open **Code Mentor → Check snippet → Buggy sample → Check and fix**. Inspe
 
 By default, Code Mentor uses the DSH default model and Reasoning Effort. In snippet check and project audit you can choose a provider, model and Reasoning Effort from the live catalogue provided by DSH, or keep inheriting the DSH defaults. Individual choices are stored locally for fragments or separately for each project, so switching projects does not overwrite other preferences.
 
+The model block starts collapsed as one line with the effective selection; expand it to change the source. Choosing **For this check only** or **For this audit only** applies a provider, model and Reasoning Effort to a single run without saving them. When the check ends, the panel returns to the saved or inherited choice.
+
 The effective selection is shown before launch, while a check is running, and in reports, history and the saved report view. Inherited settings follow later changes to the DSH default; saved choices stay unchanged. If a saved provider, model or effort is no longer available, Code Mentor marks it as unavailable and stops before sending the request instead of silently substituting another model. Each check freezes its selection at launch, so all model calls of that check, including re-verification of severe findings, use the same provider, model and effort. Preferences are kept in the project's `progress/model-preferences.json` (or the selected workspace for fragments).
 
 ## See it in action
