@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## [0.4.0] — 2026-01-01
+## [0.4.0] — 2027-01-02
 
 ### Added
 
@@ -21,6 +21,10 @@ All notable changes to this project are documented in this file.
 - A malformed preference store (missing or unsupported `version`, or a non-object `scopes`) is reported as an error with HTTP 503 on model settings and launch routes instead of being treated as empty settings, rewritten, or used to call a model. A missing file still inherits the DSH defaults, and damaged entries of individual scopes remain isolated.
 - The published npm package includes every runtime module, and a regression test imports the real packed tarball outside the checkout.
 - The project-audit test uses a portable absolute path so it passes on Linux as well as Windows.
+
+### Known limitation
+
+- Strict evidence verification can leave a correct finding unconfirmed (a "needs check" or partial result) when complete evidence or a valid re-verification decision is unavailable. Such findings remain visible with their reasons and quotes, but are not presented as confirmed.
 
 ## [0.3.7] — 2026-12-31
 
