@@ -49,7 +49,7 @@ import {
   loadModelCatalog,
   normalizeSelection,
   projectScopeKey,
-  readPreferences,
+  readPreferencesStrict,
   resolveEffective,
   saveScopePreference,
   unavailableEffective,
@@ -157,7 +157,8 @@ const englishErrors = {
   'selection-model-unavailable': 'The selected model is no longer available in DSH. Choose another model or inherit the DSH default.',
   'selection-effort-unsupported': 'The selected model does not support reasoning effort. Clear the effort or choose another model.',
   'selection-effort-unavailable': 'The selected reasoning effort is no longer available for this model. Choose another effort.',
-  'model-preferences-unavailable': 'Could not save model settings. Check write access to the plugin data folder.',
+  'model-selection-changed': 'The model settings changed before launch. Review the selected model and try again.',
+  'model-preferences-unavailable': 'Could not read or save model settings. Check access to the plugin data folder and try again.',
   'summary-unavailable': 'Could not load progress.',
   'projects-unavailable': 'Could not load the project list.',
   'project-not-found': 'Project folder not found.',
@@ -199,7 +200,8 @@ const chineseErrors = {
   'selection-model-unavailable': '所选模型在 DSH 中已不可用。请选择其他模型或继承 DSH 默认设置。',
   'selection-effort-unsupported': '所选模型不支持推理强度。请清除该选项或选择其他模型。',
   'selection-effort-unavailable': '此模型已不再提供所选推理强度。请选择其他强度。',
-  'model-preferences-unavailable': '无法保存模型设置。请检查插件数据文件夹的写入权限。',
+  'model-selection-changed': '启动前模型设置已更改。请检查所选模型后重试。',
+  'model-preferences-unavailable': '无法读取或保存模型设置。请检查插件数据文件夹的访问权限后重试。',
   'summary-unavailable': '无法加载进度。',
   'projects-unavailable': '无法加载项目列表。',
   'project-not-found': '未找到项目文件夹。',
@@ -235,7 +237,8 @@ const russianModelErrors = Object.freeze({
   'selection-model-unavailable': 'Выбранная модель больше недоступна в DSH. Выбери другую модель или наследуй настройку DSH по умолчанию.',
   'selection-effort-unsupported': 'Выбранная модель не поддерживает Reasoning Effort. Сбрось этот параметр или выбери другую модель.',
   'selection-effort-unavailable': 'Выбранный Reasoning Effort больше недоступен для этой модели. Выбери другое значение.',
-  'model-preferences-unavailable': 'Не удалось сохранить настройки модели. Проверь доступ на запись в папку данных плагина.',
+  'model-selection-changed': 'Настройки модели изменились до запуска. Проверь выбранную модель и повтори.',
+  'model-preferences-unavailable': 'Не удалось прочитать или сохранить настройки модели. Проверь доступ к папке данных плагина и повтори.',
   'model-unavailable': 'В DSH не выбрана модель по умолчанию. Выбери модель и повтори.',
   'ai-unavailable': 'Встроенный ИИ недоступен: не найден сервис модели DSH. Открой Code Mentor в чате и повтори запрос там.',
 });
@@ -592,8 +595,12 @@ async function resolveModelForScope({ sctx, workspacePath, scope, request }) {
   }
   let saved = null;
   if (requestSelection.mode === 'saved') {
-    const preferences = scope ? await readPreferences(workspacePath) : { version: 1, scopes: {} };
-    saved = scope ? preferences.scopes[scope] || null : null;
+    try {
+      const preferences = scope ? await readPreferencesStrict(workspacePath) : { version: 1, scopes: {} };
+      saved = scope ? preferences.scopes[scope] || null : null;
+    } catch {
+      return { ok: false, status: 503, error: 'model-preferences-unavailable' };
+    }
     if (!saved) {
       return { ok: false, status: 409, error: 'selection-preference-missing' };
     }
@@ -632,7 +639,7 @@ async function resolveModelForScope({ sctx, workspacePath, scope, request }) {
 async function buildModelSettingsPayload({ sctx, workspacePath, scope }) {
   const services = modelServices(sctx);
   const dshRead = readDshSelection(services.defaultModel);
-  const preferences = scope ? await readPreferences(workspacePath) : { version: 1, scopes: {} };
+  const preferences = scope ? await readPreferencesStrict(workspacePath) : { version: 1, scopes: {} };
   const saved = scope ? preferences.scopes[scope] || null : null;
   const catalog = await loadModelCatalog({
     llm: services.llm,
@@ -1206,28 +1213,58 @@ export function apply(ctx, config = {}) {
           }
           const scan = await scanProject(project.realPath, { withContent: true });
           const scope = projectScopeKey(project.realPath);
-          const preferences = scope ? await readPreferences(workspacePath) : { version: 1, scopes: {} };
-          const saved = scope ? preferences.scopes[scope] || null : null;
-          let model = await resolveModelForScope({
+          const locale = detectLocale(request.headers?.['accept-language']);
+          const rawSelection = url.searchParams.get('modelSelection');
+          let requestSelection;
+          if (rawSelection !== null) {
+            try {
+              requestSelection = JSON.parse(rawSelection);
+            } catch {
+              sendJson(response, 400, {
+                error: 'invalid-model-selection',
+                message: localizedModelError('invalid-model-selection', locale),
+              });
+              return;
+            }
+          } else {
+            let saved = null;
+            try {
+              const preferences = scope
+                ? await readPreferencesStrict(workspacePath)
+                : { version: 1, scopes: {} };
+              saved = scope ? preferences.scopes[scope] || null : null;
+            } catch {
+              sendJson(response, 503, {
+                error: 'model-preferences-unavailable',
+                message: localizedModelError('model-preferences-unavailable', locale),
+              });
+              return;
+            }
+            requestSelection = saved ? { mode: 'saved' } : { mode: 'inherit' };
+          }
+          const checkedSelection = validateModelSelection(requestSelection);
+          if (!checkedSelection.ok) {
+            sendJson(response, 400, {
+              error: 'invalid-model-selection',
+              message: localizedModelError('invalid-model-selection', locale),
+            });
+            return;
+          }
+          const model = await resolveModelForScope({
             sctx,
             workspacePath,
             scope,
-            request: saved ? { mode: 'saved' } : { mode: 'inherit' },
+            request: checkedSelection.selection,
           });
-          let modelIssue = model.ok ? null : model.error;
-          if (!model.ok && saved) {
-            const fallback = await resolveModelForScope({
-              sctx,
-              workspacePath,
-              scope,
-              request: { mode: 'inherit' },
+          if (!model.ok) {
+            sendJson(response, model.status || 409, {
+              error: model.error,
+              message: localizedModelError(model.error, locale),
+              ...(model.effective ? { effectiveModel: model.effective } : {}),
             });
-            if (fallback.ok) {
-              model = fallback;
-              modelIssue = null;
-            }
+            return;
           }
-          const contextWindow = model.ok ? model.contextWindow : undefined;
+          const contextWindow = model.contextWindow;
           const limits = computeAuditLimits(contextWindow);
           let coverageMap = {};
           let coverageUnavailable = false;
@@ -1272,8 +1309,7 @@ export function apply(ctx, config = {}) {
             fileLimit: scan.fileLimit,
             charLimit: scan.charLimit,
             limits,
-            ...(model.ok ? { model: model.effective } : {}),
-            ...(modelIssue ? { modelIssue } : {}),
+            model: model.effective,
           });
         } catch {
           sendJson(response, 500, {

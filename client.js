@@ -221,6 +221,7 @@ window.__ModuleLoader__.load({
         modelIssueEffort: 'Сохранённый Reasoning Effort больше недоступен. Выбери другой или сбрось параметр.',
         modelIssueService: 'Сервис моделей DSH недоступен. Повтори попытку позже.',
         modelIssueGeneric: 'Не удалось применить настройки модели. Повтори попытку или наследуй настройки DSH.',
+        modelSelectionChanged: 'Настройки модели изменились до запуска. Проверь выбранную модель и повтори.',
         modelScopeNote: 'Область: {scope}',
         modelScopeFragments: 'фрагменты кода',
         modelScopeProject: 'проект',
@@ -855,6 +856,7 @@ window.__ModuleLoader__.load({
         modelIssueEffort: 'The saved Reasoning Effort is no longer available. Choose another or clear it.',
         modelIssueService: 'The DSH model service is unavailable. Try again later.',
         modelIssueGeneric: 'Could not apply model settings. Try again or inherit DSH settings.',
+        modelSelectionChanged: 'Model settings changed before launch. Check the selected model and try again.',
         modelScopeNote: 'Scope: {scope}',
         modelScopeFragments: 'code snippets',
         modelScopeProject: 'project',
@@ -1489,6 +1491,7 @@ window.__ModuleLoader__.load({
         modelIssueEffort: '保存的推理强度已不可用。请选择其他强度或清除该设置。',
         modelIssueService: 'DSH 模型服务不可用。请稍后重试。',
         modelIssueGeneric: '无法应用模型设置。请重试或继承 DSH 设置。',
+        modelSelectionChanged: '启动前模型设置已更改。请检查所选模型后重试。',
         modelScopeNote: '范围：{scope}',
         modelScopeFragments: '代码片段',
         modelScopeProject: '项目',
@@ -4768,6 +4771,7 @@ window.__ModuleLoader__.load({
             case 'dsh-selection-missing': return t('modelIssueDshMissing');
             case 'preference-missing': return t('modelIssuePreferenceMissing');
             case 'selection-preference-missing': return t('modelIssuePreferenceMissing');
+            case 'model-selection-changed': return t('modelSelectionChanged');
             case 'catalog-unavailable': return t('modelIssueCatalog');
             case 'selection-catalog-unavailable': return t('modelIssueCatalog');
             case 'provider-unavailable': return t('modelIssueProvider');
@@ -4792,6 +4796,34 @@ window.__ModuleLoader__.load({
           return line ? fill(t('modelDuringRun'), { model: line }) : '';
         }
 
+        const modelOnceByScope = new Map();
+        function modelOnceScopeKey(scope, project, projectPath) {
+          if (scope === 'fragments') return 'fragments';
+          const identity = String(projectPath || project || '').trim();
+          return identity ? `project:${identity}` : 'project:none';
+        }
+        function clearModelOnceSelections() {
+          modelOnceByScope.clear();
+        }
+        function modelExpectations(record) {
+          if (!record || typeof record !== 'object' || !record.provider || !record.model) return {};
+          return {
+            provider: record.provider,
+            model: record.model,
+            reasoningEffort: record.reasoningEffort === undefined || record.reasoningEffort === null || record.reasoningEffort === ''
+              ? null
+              : record.reasoningEffort,
+          };
+        }
+        function sameModelEffective(left, right) {
+          if (!left || !right) return false;
+          return left.status === right.status
+            && left.provider === right.provider
+            && left.model === right.model
+            && (left.reasoningEffort ?? null) === (right.reasoningEffort ?? null)
+            && (left.reasoningEffortSource || '') === (right.reasoningEffortSource || '');
+        }
+
         function modelSelectionFor(payload, runOnce) {
           if (runOnce && runOnce.provider && runOnce.model) {
             return {
@@ -4801,7 +4833,13 @@ window.__ModuleLoader__.load({
               ...(runOnce.reasoningEffort ? { reasoningEffort: runOnce.reasoningEffort } : {}),
             };
           }
-          return payload && payload.preference ? { mode: 'saved' } : { mode: 'inherit' };
+          if (payload && payload.preference) {
+            return { mode: 'saved', ...modelExpectations(payload.preference) };
+          }
+          return {
+            mode: 'inherit',
+            ...modelExpectations(payload && payload.dsh ? payload.dsh.selection : null),
+          };
         }
 
         function modelEffectiveFor(payload, runOnce) {
@@ -4810,26 +4848,53 @@ window.__ModuleLoader__.load({
         }
 
         function modelSelectionSignature(selection) {
-          if (!selection) return 'inherit';
-          if (selection.mode !== 'once') return selection.mode;
-          return `once:${selection.provider}:${selection.model}:${selection.reasoningEffort || 'default'}`;
+          return JSON.stringify(selection || { mode: 'inherit' });
         }
 
-        function useModelSettings({ project = '', projectPath = '', enabled = true } = {}) {
-          const [state, setState] = useState({ loading: Boolean(enabled), saving: false, payload: null, error: '' });
-          const [runOnce, setRunOnce] = useState(null);
+        function useModelSettings({ scope = 'fragments', project = '', projectPath = '', enabled = true } = {}) {
+          const scopeKey = modelOnceScopeKey(scope, project, projectPath);
+          const [state, setState] = useState({ scopeKey: '', loading: Boolean(enabled), saving: false, payload: null, error: '', stale: false });
+          const [runOnceEntry, setRunOnceEntry] = useState(() => ({
+            key: scopeKey,
+            value: modelOnceByScope.get(scopeKey) || null,
+          }));
           const seqRef = useRef(0);
-          const scopeRef = useRef({ project, projectPath });
-          scopeRef.current = { project, projectPath };
+          const busyRef = useRef(false);
+          const scopeRef = useRef({ project, projectPath, scopeKey });
+          scopeRef.current = { project, projectPath, scopeKey };
+          const runOnce = runOnceEntry.key === scopeKey
+            ? runOnceEntry.value
+            : (modelOnceByScope.get(scopeKey) || null);
+          const setRunOnce = useCallback((value) => {
+            const key = scopeRef.current.scopeKey;
+            if (value) modelOnceByScope.set(key, value);
+            else modelOnceByScope.delete(key);
+            setRunOnceEntry({ key, value: value || null });
+          }, []);
 
-          const load = useCallback(async () => {
-            const seq = ++seqRef.current;
-            setRunOnce(null);
+          useEffect(() => {
+            if (runOnceEntry.key === scopeKey) return;
+            modelOnceByScope.delete(runOnceEntry.key);
+            setRunOnceEntry({ key: scopeKey, value: modelOnceByScope.get(scopeKey) || null });
+          }, [scopeKey, runOnceEntry.key]);
+
+          const load = useCallback(async (options = {}) => {
             if (!enabled) {
-              setState({ loading: false, saving: false, payload: null, error: '' });
-              return;
+              seqRef.current += 1;
+              busyRef.current = false;
+              setState({ scopeKey, loading: false, saving: false, payload: null, error: '', stale: false });
+              return null;
             }
-            setState({ loading: true, saving: false, payload: null, error: '' });
+            const seq = ++seqRef.current;
+            busyRef.current = true;
+            setState(prev => ({
+              scopeKey,
+              loading: true,
+              saving: false,
+              payload: prev.scopeKey === scopeKey ? prev.payload : null,
+              error: prev.scopeKey === scopeKey ? prev.error : '',
+              stale: prev.scopeKey === scopeKey ? prev.stale : false,
+            }));
             try {
               const params = new URLSearchParams();
               if (project) params.set('project', project);
@@ -4848,26 +4913,32 @@ window.__ModuleLoader__.load({
                 throw new Error(message);
               }
               if (!payload || typeof payload !== 'object' || !payload.effective) throw new Error(t('modelSettingsLoadError'));
-              if (seq !== seqRef.current) return;
-              setState({ loading: false, saving: false, payload, error: '' });
+              if (seq !== seqRef.current) return null;
+              busyRef.current = false;
+              setState({ scopeKey, loading: false, saving: false, payload, error: '', stale: false });
+              return payload;
             } catch (reason) {
-              if (seq !== seqRef.current) return;
-              setState({ loading: false, saving: false, payload: null, error: (reason && reason.message) || t('modelSettingsLoadError') });
+              if (seq !== seqRef.current) return null;
+              busyRef.current = false;
+              setState({ scopeKey, loading: false, saving: false, payload: null, error: (reason && reason.message) || t('modelSettingsLoadError'), stale: false });
+              return null;
             }
-          }, [enabled, project, projectPath]);
+          }, [enabled, project, projectPath, scopeKey]);
 
           useEffect(() => {
-            load();
-            return () => { seqRef.current += 1; };
+            load({ keepOnce: true });
+            return () => { seqRef.current += 1; busyRef.current = false; };
           }, [load]);
 
           const request = useCallback(async (body) => {
+            if (!enabled) return false;
             const seq = ++seqRef.current;
-            const scope = scopeRef.current;
+            const scopeNow = scopeRef.current;
             const full = { ...body };
-            if (scope.project) full.project = scope.project;
-            if (scope.projectPath) full.projectPath = scope.projectPath;
-            setState(previous => ({ ...previous, saving: true, error: '' }));
+            if (scopeNow.project) full.project = scopeNow.project;
+            if (scopeNow.projectPath) full.projectPath = scopeNow.projectPath;
+            busyRef.current = true;
+            setState(previous => ({ ...previous, scopeKey: scopeNow.scopeKey, saving: true, error: '', stale: false }));
             try {
               const response = await fetch(MODEL_SETTINGS_API, {
                 method: 'POST',
@@ -4884,41 +4955,71 @@ window.__ModuleLoader__.load({
               }
               if (!payload || typeof payload !== 'object' || !payload.effective) throw new Error(t('modelSettingsSaveError'));
               if (seq !== seqRef.current) return false;
-              setState({ loading: false, saving: false, payload, error: '' });
+              busyRef.current = false;
+              setState({ scopeKey: scopeNow.scopeKey, loading: false, saving: false, payload, error: '', stale: false });
               setRunOnce(null);
               return true;
             } catch (reason) {
               if (seq === seqRef.current) {
-                setState(previous => ({ ...previous, saving: false, error: (reason && reason.message) || t('modelSettingsSaveError') }));
+                busyRef.current = false;
+                setState(previous => ({
+                  ...previous,
+                  scopeKey: scopeNow.scopeKey,
+                  loading: false,
+                  saving: false,
+                  stale: true,
+                  error: (reason && reason.message) || t('modelSettingsSaveError'),
+                }));
               }
               return false;
             }
-          }, []);
+          }, [enabled, setRunOnce]);
 
           const saveSelection = useCallback(selection => request({
             action: 'save',
             selection: { mode: 'once', ...selection },
           }), [request]);
           const clearPreference = useCallback(() => request({ action: 'clear' }), [request]);
-          const reload = useCallback(() => { load(); }, [load]);
-          const effective = modelEffectiveFor(state.payload, runOnce);
-          const selection = modelSelectionFor(state.payload, runOnce);
-          const ready = !state.loading && (!state.payload || (effective && effective.status === 'ready'));
+          const recheck = useCallback(() => load({ keepOnce: true }), [load]);
+          const reload = recheck;
+          const isBusy = useCallback(() => busyRef.current, []);
+          const scopeMatches = state.scopeKey === scopeKey;
+          const payload = enabled && scopeMatches ? state.payload : null;
+          const error = enabled && scopeMatches ? state.error : '';
+          const saving = enabled && scopeMatches ? state.saving : false;
+          const stale = enabled && scopeMatches ? Boolean(state.stale) : false;
+          const loading = enabled && (state.loading || !scopeMatches);
+          const effective = modelEffectiveFor(payload, runOnce);
+          const selection = modelSelectionFor(payload, runOnce);
+          const ready = !enabled || (
+            !loading
+            && !saving
+            && !stale
+            && Boolean(payload)
+            && Boolean(effective)
+            && effective.status === 'ready'
+          );
           return {
-            ...state,
+            loading,
+            saving,
+            payload,
+            error,
+            stale,
             effective,
             selection,
             ready,
             runOnce,
             setRunOnce,
             reload,
+            recheck,
+            isBusy,
             saveSelection,
             clearPreference,
           };
         }
 
         function ModelSettingsPanel({ settings, disabled = false, scopeKind = 'fragments' }) {
-          const { loading, saving, payload, error, reload, saveSelection, clearPreference, runOnce, setRunOnce, effective } = settings;
+          const { loading, saving, payload, error, stale, reload, saveSelection, clearPreference, runOnce, setRunOnce, effective } = settings;
           const [expanded, setExpanded] = useState(false);
           const [draftMode, setDraftMode] = useState(null);
           const [pendingSelection, setPendingSelection] = useState(null);
@@ -4928,9 +5029,11 @@ window.__ModuleLoader__.load({
             : { available: false, providers: [], failures: [] };
           const providers = Array.isArray(catalog.providers) ? catalog.providers : [];
           const preference = payload && payload.preference ? payload.preference : null;
-          const mode = draftMode || (preference ? 'custom' : 'inherit');
+          const mode = draftMode === 'once' && !runOnce
+            ? (preference ? 'custom' : 'inherit')
+            : (draftMode || (runOnce ? 'once' : (preference ? 'custom' : 'inherit')));
           const selection = mode === 'once' ? runOnce : mode === 'custom' ? (preference || pendingSelection) : null;
-          const controlsDisabled = disabled || saving || loading || !payload || Boolean(pendingSelection);
+          const controlsDisabled = disabled || saving || loading || stale || !payload || Boolean(pendingSelection);
           const currentProviderId = selection ? selection.provider : '';
           const providerEntry = providers.find(item => item.id === currentProviderId) || null;
           const providerOptions = providers.map(item => ({
@@ -5777,7 +5880,7 @@ window.__ModuleLoader__.load({
           const modePanelId = useUniqueId('mode-panel');
           const activateModeTab = (index) => setMode(index === 0 ? 'code' : 'project');
           const { showToast, pauseToast, resumeToast, dismissToast } = useToastController(toast, setToast, 5000);
-          const modelSettings = useModelSettings();
+          const modelSettings = useModelSettings({ scope: 'fragments' });
 
           const streaming = Boolean(result && result.status === 'streaming');
           const busyNow = streaming || auditBusy;
@@ -5824,8 +5927,24 @@ window.__ModuleLoader__.load({
               showToast(t('modelNotReady'));
               return;
             }
+            if (modelSettings.isBusy()) {
+              showToast(t('modelNotReady'));
+              return;
+            }
             const selection = modelSettings.selection;
             const launchModel = modelSettings.effective && modelSettings.effective.status === 'ready' ? modelSettings.effective : null;
+            // Re-read the live selection right before launch. If DSH defaults or
+            // this scope's saved preference changed (possibly in another tab),
+            // neither the snippet nor the stale selection reaches the model.
+            const freshPayload = await modelSettings.recheck();
+            const freshEffective = modelEffectiveFor(freshPayload, modelSettings.runOnce);
+            const freshSelection = modelSelectionFor(freshPayload, modelSettings.runOnce);
+            if (!freshPayload || !freshEffective || freshEffective.status !== 'ready'
+              || modelSelectionSignature(freshSelection) !== modelSelectionSignature(selection)
+              || !sameModelEffective(launchModel, freshEffective)) {
+              showToast(t('modelSelectionChanged'));
+              return;
+            }
             if (wbRuntime.stream) {
               try { wbRuntime.stream.abort(); } catch {}
               wbRuntime.stream = null;
@@ -5860,10 +5979,17 @@ window.__ModuleLoader__.load({
               });
               if (!response.ok) {
                 let message = '';
+                let errorCode = '';
                 try {
                   const payload = await response.json();
                   if (payload && typeof payload.message === 'string') message = payload.message;
+                  if (payload && typeof payload.error === 'string') errorCode = payload.error;
                 } catch {}
+                if (errorCode === 'model-selection-changed' || errorCode === 'selection-preference-missing'
+                  || errorCode === 'model-unavailable' || errorCode === 'model-settings-unavailable') {
+                  modelSettings.reload();
+                }
+                if (errorCode === 'model-selection-changed' && !message) message = t('modelSelectionChanged');
                 if (!message) message = (response.status === 401 || response.status === 403) ? t('aiAuthError') : t('aiErrorDefault');
                 throw new Error(message);
               }
@@ -5954,8 +6080,9 @@ window.__ModuleLoader__.load({
               });
             } finally {
               if (wbRuntime.stream === controller) wbRuntime.stream = null;
+              modelSettings.setRunOnce(null);
             }
-          }, [code, language, modelSettings.selection, modelSettings.effective, modelSettings.ready]);
+          }, [code, language, modelSettings.selection, modelSettings.effective, modelSettings.ready, modelSettings.runOnce, modelSettings.recheck, modelSettings.reload, modelSettings.isBusy, modelSettings.setRunOnce]);
 
           const copyText = async (text, okMessage) => {
             try {
@@ -6469,6 +6596,9 @@ window.__ModuleLoader__.load({
           const [intent, setIntent] = useStoredValue(auditStore, 'audit.intent', null);
           const [linkNotice, setLinkNotice] = useStoredValue(auditStore, 'audit.linkNotice', '');
           const [limitNotice, setLimitNotice] = useState(null);
+          const [launchingAudit, setLaunchingAudit] = useState(false);
+          const [launchNotice, setLaunchNotice] = useState('');
+          const launchingRef = useRef(false);
           const [confirmBasis, setConfirmBasis] = useState(null);
           const [focusedPath, setFocusedPath] = useState('');
           const [panelWidth, setPanelWidth] = useState(0);
@@ -6492,11 +6622,25 @@ window.__ModuleLoader__.load({
           const selectedOption = allProjects.find(item => item.key === project) || null;
           const hasProject = Boolean(selectedOption && selectedOption.exists);
           const modelSettings = useModelSettings({
+            scope: 'project',
             project: selectedOption ? selectedOption.name : '',
             projectPath: selectedOption && selectedOption.source !== 'book' ? selectedOption.path : '',
             enabled: hasProject,
           });
           const modelReady = modelSettings.ready;
+          const modelSelection = modelSettings.selection;
+          const modelSelectionSig = modelSelectionSignature(modelSelection);
+          const modelFileKey = `${project}\n${modelSelectionSig}`;
+          const filesFresh = Boolean(
+            filesData
+            && filesData.projectKey === project
+            && filesData.modelFileKey === modelFileKey
+            // A legacy server that does not report the model in project-files
+            // is still accepted; the selection signature above already ties
+            // the cached response to the current request.
+            && (!filesData.model || sameModelEffective(filesData.model, modelSettings.effective))
+          );
+          const filesView = filesFresh ? filesData : null;
           const running = Boolean(run && run.status === 'running');
           const wasRunningRef = useRef(false);
           useEffect(() => {
@@ -6546,12 +6690,18 @@ window.__ModuleLoader__.load({
 
           const projectModelSettings = {
             ...modelSettings,
+            setRunOnce: (value) => {
+              setLaunchNotice('');
+              modelSettings.setRunOnce(value);
+            },
             saveSelection: async (selection) => {
+              setLaunchNotice('');
               const saved = await modelSettings.saveSelection(selection);
               if (saved) markFormChanged();
               return saved;
             },
             clearPreference: async () => {
+              setLaunchNotice('');
               const cleared = await modelSettings.clearPreference();
               if (cleared) markFormChanged();
               return cleared;
@@ -6743,19 +6893,35 @@ window.__ModuleLoader__.load({
           }, [intent && intent.token, projects, loadingProjects]);
 
           useEffect(() => {
+            setFilesError('');
+          }, [modelFileKey]);
+
+          useEffect(() => {
             if (loadingProjects) return;
             if (projects === null && !projectsError) return;
+            // Never request files or launch for a scope whose model settings
+            // are still loading, failed to load, or were changed without a
+            // fresh read. The same effect reloads limits when the model or
+            // the "only this run" choice changes.
+            if (!modelReady) return;
             const current = allProjects.find(item => item.key === project && item.exists);
             if (current) {
-              const loaded = filesData && filesData.projectKey === project;
-              if (!loaded && !loadingFiles && !filesError) loadFilesOption(current);
+              if (!filesFresh && !loadingFiles && !filesError) {
+                loadFilesOption(current, {
+                  keepView: Boolean(filesData && filesData.projectKey === project),
+                  modelSelection,
+                  selectionSignature: modelSelectionSig,
+                });
+              }
               return;
             }
             const first = allProjects.find(item => item.exists);
             if (!first) return;
             if (project !== first.key) setProject(first.key);
-            loadFilesOption(first);
-          }, [projects, workspaceItems, extraProjects, loadingProjects]);
+            if (!loadingFiles && !filesError) {
+              loadFilesOption(first, { modelSelection, selectionSignature: modelSelectionSig });
+            }
+          }, [projects, workspaceItems, extraProjects, loadingProjects, modelReady, modelFileKey, filesFresh, filesError, loadingFiles, project]);
 
           async function loadProjects(preferredKey) {
             const seq = ++auditRuntime.projectsSeq;
@@ -6781,7 +6947,9 @@ window.__ModuleLoader__.load({
               if (wanted) {
                 auditRuntime.viewSeq += 1;
                 setProject(wanted.key);
-                loadFilesOption(wanted);
+                // A project switch changes the settings scope, so the reload
+                // effect fetches files after that scope's settings resolve.
+                if (wanted.key === project) loadFilesOption(wanted);
               } else {
                 auditRuntime.viewSeq += 1;
                 auditRuntime.filesSeq += 1;
@@ -6801,8 +6969,12 @@ window.__ModuleLoader__.load({
           }
 
           async function loadFilesOption(option, options = {}) {
-            if (!option || !option.exists) return;
+            if (!option || !option.exists) return false;
+            if (!modelReady) return false;
             const keepView = Boolean(options.keepView);
+            const selection = options.modelSelection || modelSettings.selection;
+            const selectionSig = options.selectionSignature || modelSelectionSignature(selection);
+            const fileKey = `${option.key}\n${selectionSig}`;
             const seq = ++auditRuntime.filesSeq;
             setLoadingFiles(true);
             setFilesError('');
@@ -6818,6 +6990,7 @@ window.__ModuleLoader__.load({
             try {
               const params = new URLSearchParams({ project: option.name });
               if (option.source !== 'book') params.set('projectPath', option.path);
+              params.set('modelSelection', JSON.stringify(selection));
               const response = await fetch(`${PROJECT_FILES_API}?${params.toString()}`, {
                 method: 'GET',
                 headers: { accept: 'application/json', 'accept-language': currentLocaleTag() },
@@ -6830,16 +7003,19 @@ window.__ModuleLoader__.load({
                 const message = payload && typeof payload.message === 'string' && payload.message
                   ? payload.message
                   : t('auditFilesError');
-                throw new Error(message);
+                const failure = new Error(message);
+                failure.code = payload && typeof payload.error === 'string' ? payload.error : '';
+                throw failure;
               }
               if (!payload || !Array.isArray(payload.files)) throw new Error(t('auditFilesError'));
               if (seq !== auditRuntime.filesSeq) return false;
-              setFilesData({ ...payload, projectKey: option.key });
+              setFilesData({ ...payload, projectKey: option.key, modelFileKey: fileKey });
               if (payload.coverageUnavailable || payload.trusted === false) setCoverageFilter('all');
               if (payload.limits) setProjectLimits(payload.limits);
               return true;
             } catch (reason) {
               if (seq !== auditRuntime.filesSeq) return false;
+              if (reason && reason.code === 'model-selection-changed') modelSettings.reload();
               setFilesError((reason && reason.message) || t('auditFilesError'));
               return false;
             } finally {
@@ -7317,13 +7493,13 @@ window.__ModuleLoader__.load({
             }
           }
 
-          const files = filesData && filesData.projectKey === project && Array.isArray(filesData.files)
-            ? filesData.files
+          const files = filesView && filesView.projectKey === project && Array.isArray(filesView.files)
+            ? filesView.files
             : [];
-          const limits = (filesData && filesData.limits) || projectLimits
+          const limits = (filesView && filesView.limits) || projectLimits
             || { batchChars: 0, maxBatches: 0, maxTotalChars: 0 };
           const selectedPaths = files.filter(file => selected[file.path]).map(file => file.path);
-          const coverageUnavailable = Boolean(filesData && (filesData.coverageUnavailable || filesData.trusted === false));
+          const coverageUnavailable = Boolean(filesView && (filesView.coverageUnavailable || filesView.trusted === false));
           const activeCoverageFilter = coverageUnavailable ? 'all' : coverageFilter;
           const visibleFiles = filterAuditFiles(files, activeCoverageFilter, query);
           const visiblePathSet = new Set(visibleFiles.map(file => file.path));
@@ -7337,8 +7513,8 @@ window.__ModuleLoader__.load({
           const localCoverage = auditCoverageCounts(files);
           const coverage = coverageUnavailable
             ? { total: files.length, audited: null, changed: null, newCount: null, remaining: null }
-            : filesData && filesData.coverage && Number.isFinite(filesData.coverage.total)
-            ? filesData.coverage
+            : filesView && filesView.coverage && Number.isFinite(filesView.coverage.total)
+            ? filesView.coverage
             : localCoverage;
           // Folder buttons operate on what the user currently sees after the
           // search and coverage filters. Hidden files keep their selection.
@@ -7355,7 +7531,7 @@ window.__ModuleLoader__.load({
             someSelected: groupFiles.some(file => Boolean(selected[file.path])),
           }));
           const selectedHidden = selectedPaths.length - effectivePaths.length;
-          const canRun = !blocked && hasProject && !running && !loadingProjects && !loadingFiles && modelReady
+          const canRun = !blocked && hasProject && !running && !loadingProjects && !loadingFiles && modelReady && filesFresh && !launchingAudit
             && files.length > 0 && effectivePaths.length > 0 && !overLimit && !contextTooSmall;
 
           const currentSignature = () => `${project}\n${effectivePaths.join('\n')}\n${question.trim()}\nmodel:${modelSelectionSignature(modelSettings.selection)}`;
@@ -7497,7 +7673,6 @@ window.__ModuleLoader__.load({
             auditRuntime.viewSeq += 1;
             setHistoryScope(null);
             setProject(next);
-            loadFilesOption(option);
             setLinkNotice('');
             markFormChanged();
           }
@@ -7522,7 +7697,6 @@ window.__ModuleLoader__.load({
                 auditRuntime.viewSeq += 1;
                 setHistoryScope(null);
                 setProject(existing.key);
-                loadFilesOption(existing);
                 setLinkNotice('');
                 markFormChanged();
               }
@@ -7538,7 +7712,6 @@ window.__ModuleLoader__.load({
             auditRuntime.viewSeq += 1;
             setHistoryScope(null);
             setProject(option.key);
-            loadFilesOption(option);
             setLinkNotice('');
             markFormChanged();
           }
@@ -7550,7 +7723,7 @@ window.__ModuleLoader__.load({
           }
 
           async function runAudit() {
-            if (running || loadingProjects || loadingFiles || auditRuntime.controller) return;
+            if (running || loadingProjects || loadingFiles || launchingRef.current || !filesFresh || auditRuntime.controller) return;
             const liveRunEntry = auditStore.get('audit.run');
             if (liveRunEntry && liveRunEntry.value && liveRunEntry.value.status === 'running') return;
             if (!selectedOption || !selectedOption.exists) {
@@ -7558,6 +7731,10 @@ window.__ModuleLoader__.load({
               return;
             }
             if (!modelReady) {
+              showToast(t('modelNotReady'));
+              return;
+            }
+            if (modelSettings.isBusy()) {
               showToast(t('modelNotReady'));
               return;
             }
@@ -7584,6 +7761,32 @@ window.__ModuleLoader__.load({
               && modelSettings.effective.status === 'ready'
               ? modelSettings.effective
               : null;
+            // Re-read the live settings right before launch. If DSH defaults
+            // or this project's saved preference changed (for example in
+            // another tab), the old selection and file limits must not be
+            // used and the audit is not sent at all.
+            setLaunchNotice('');
+            launchingRef.current = true;
+            setLaunchingAudit(true);
+            try {
+              const viewAtStart = auditRuntime.viewSeq;
+              const freshPayload = await modelSettings.recheck();
+              if (auditRuntime.viewSeq !== viewAtStart) return;
+              const freshEffective = modelEffectiveFor(freshPayload, modelSettings.runOnce);
+              const freshSelection = modelSelectionFor(freshPayload, modelSettings.runOnce);
+              if (!freshPayload || !freshEffective || freshEffective.status !== 'ready'
+                || modelSelectionSignature(freshSelection) !== modelSelectionSignature(modelSelection)
+                || !sameModelEffective(launchModel, freshEffective)
+                || !filesFresh
+                || (filesData.model && !sameModelEffective(filesData.model, freshEffective))) {
+                setLaunchNotice(t('modelSelectionChanged'));
+                showToast(t('modelSelectionChanged'));
+                return;
+              }
+            } finally {
+              launchingRef.current = false;
+              setLaunchingAudit(false);
+            }
             const hiddenRemaining = selectedPaths.filter(path => !snapshotPaths.includes(path));
             const controller = new AbortController();
             auditRuntime.controller = controller;
@@ -7632,6 +7835,7 @@ window.__ModuleLoader__.load({
               projectName: selectedOption.name,
             });
             let streaming = false;
+            let auditStarted = false;
             try {
               const response = await fetch(AUDIT_API, {
                 method: 'POST',
@@ -7643,15 +7847,25 @@ window.__ModuleLoader__.load({
               });
               if (!response.ok) {
                 let message = '';
+                let errorCode = '';
                 try {
                   const payload = await response.json();
                   if (payload && typeof payload.message === 'string') message = payload.message;
+                  if (payload && typeof payload.error === 'string') errorCode = payload.error;
                 } catch {}
+                if (errorCode === 'model-selection-changed' || errorCode === 'selection-preference-missing'
+                  || errorCode === 'model-unavailable' || errorCode === 'model-settings-unavailable') {
+                  modelSettings.reload();
+                }
+                if (errorCode === 'model-selection-changed') {
+                  setLaunchNotice(t('modelSelectionChanged'));
+                }
                 if (!message) message = (response.status === 401 || response.status === 403)
                   ? t('aiAuthError')
                   : t('auditError');
                 throw new Error(message);
               }
+              auditStarted = true;
               if (!response.body || typeof response.body.getReader !== 'function') {
                 const raw = await response.text();
                 if (auditRuntime.controller !== controller) return;
@@ -7805,6 +8019,13 @@ window.__ModuleLoader__.load({
             } finally {
               if (auditRuntime.controller === controller) {
                 auditRuntime.controller = null;
+              }
+              // A one-time selection is valid until this audit finishes,
+              // including audits that fail or stop before the client renders
+              // the running state. Clearing it here avoids leaving a stale
+              // "only for this check" choice behind.
+              if (auditStarted && modelSelection.mode === 'once') {
+                modelSettings.setRunOnce(null);
               }
             }
           }
@@ -8090,12 +8311,12 @@ window.__ModuleLoader__.load({
 
           const renderSetup = () => {
             const coverageReasonText = () => {
-              const reason = String((filesData && filesData.coverageReason) || '');
+              const reason = String((filesView && filesView.coverageReason) || '');
               if (/conflict|blocked|dispute/i.test(reason)) return t('auditCoverageUnavailableConflict');
               if (/unread|invalid|corrupt|parse|failed|error/i.test(reason)) return t('auditCoverageUnavailableRead');
               return t('auditCoverageUnavailable');
             };
-            const coverageUnavailableBlock = filesData && coverageUnavailable
+            const coverageUnavailableBlock = filesView && coverageUnavailable
               ? h('div', { className: 'cm-audit-warning', role: 'alert' },
                   h('span', null, coverageReasonText()),
                   h('button', {
@@ -8195,7 +8416,10 @@ window.__ModuleLoader__.load({
                   ? h('p', { className: 'cm-note' }, t('auditNoProjects'))
                   : null,
                 !hasProject ? null : h(React.Fragment, null,
-                  h(ModelSettingsPanel, { settings: projectModelSettings, disabled: running, scopeKind: 'project' }),
+                  h(ModelSettingsPanel, { settings: projectModelSettings, disabled: running || launchingAudit || loadingFiles, scopeKind: 'project' }),
+                  launchNotice
+                    ? h('p', { className: 'cm-note cm-audit-warn', role: 'alert' }, launchNotice)
+                    : null,
                   h('div', { className: 'cm-audit-field' },
                     h('span', { className: 'cm-audit-label' }, t('auditQuestion')),
                     h('textarea', {
@@ -8266,11 +8490,11 @@ window.__ModuleLoader__.load({
                               disabled: running || !selectedOption || !selectedOption.exists,
                             }, t('retry'))
                           )
-                        : !filesData
+                        : !filesView
                           ? null
                           : files.length === 0
                             ? h(React.Fragment, null,
-                                renderScanNotes(filesData),
+                                renderScanNotes(filesView),
                                 coverageUnavailableBlock,
                                 h('div', { className: 'cm-audit-empty' }, t('auditFilesEmpty')))
                             : h(React.Fragment, null,
@@ -8287,7 +8511,7 @@ window.__ModuleLoader__.load({
                                   : null,
                                 overLimit ? h('p', { className: 'cm-note cm-audit-warn' }, t('auditLimitExceeded')) : null,
                                 contextTooSmall ? h('p', { className: 'cm-note cm-audit-warn' }, t('auditContextTooSmall')) : null,
-                                renderScanNotes(filesData),
+                                renderScanNotes(filesView),
                                 h('div', { className: 'cm-audit-coverage' },
                                   coverageUnavailable
                                     ? coverageUnavailableBlock

@@ -160,10 +160,11 @@ function postRoute(route, body, headers = {}) {
 
 test('normalizeSelection and validateModelSelection keep only bounded fields', () => {
   assert.equal(normalizeSelection(null), null);
-  assert.deepEqual(normalizeSelection({ provider: 'p', model: 'm<script>', reasoningEffort: 'bad\n' }), {
-    provider: 'p', model: 'm<script>', reasoningEffort: 'bad',
-  });
-  assert.equal(normalizeSelection({ provider: 'p', model: 'm<script>', reasoningEffort: 'ba\nd' }).reasoningEffort, undefined);
+  // Local-path safety is deliberately strict: markup and path-shaped model
+  // identifiers are not stored in preferences or provenance.
+  assert.equal(normalizeSelection({ provider: 'p', model: 'm<script>', reasoningEffort: 'bad\n' }), null);
+  assert.equal(normalizeSelection({ provider: 'p', model: 'm', reasoningEffort: 'bad\n' }).reasoningEffort, 'bad');
+  assert.equal(normalizeSelection({ provider: 'p', model: 'm', reasoningEffort: 'ba\nd' }).reasoningEffort, undefined);
   assert.equal(normalizeSelection({ provider: 'p', model: 'bad\u0001x' }), null);
   assert.deepEqual(normalizeSelection({ provider: ' p ', model: ' m ', reasoningEffort: ' high ', extra: 1 }), {
     provider: 'p', model: 'm', reasoningEffort: 'high',
@@ -581,6 +582,102 @@ test('model-settings GET reports unavailable saved model instead of silently inh
       const modelSettingsFile = preferenceFilePath(root);
       const stored = await readFile(modelSettingsFile, 'utf8');
       assert.equal(stored.includes(MODEL_PREFERENCES_FILE), false);
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
+test('stale inherited and saved model expectations are rejected before calling the model', async () => {
+  await withTemp(async root => {
+    const { services, calls } = fakeServices();
+    const mounted = await mount(services, root);
+    try {
+      const settingsRoute = mounted.route('model-settings');
+      const aiRoute = mounted.route('ai');
+      const saved = await postRoute(settingsRoute, {
+        action: 'save',
+        selection: { mode: 'once', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium' },
+      });
+      assert.equal(saved.status, 200);
+
+      const staleSaved = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(1)',
+        modelSelection: {
+          mode: 'saved', provider: 'deepseek-official', model: 'deepseek-flash',
+        },
+      });
+      assert.equal(staleSaved.status, 409);
+      assert.equal(json(staleSaved).error, 'model-selection-changed');
+      assert.equal(calls.length, 0);
+
+      services.agentDefaultModel.currentSelection = () => ({
+        provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+      });
+      const staleInherit = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(2)',
+        modelSelection: {
+          mode: 'inherit', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: null,
+        },
+      });
+      assert.equal(staleInherit.status, 409);
+      assert.equal(json(staleInherit).error, 'model-selection-changed');
+      assert.equal(calls.length, 0);
+
+      const staleEffort = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(3)',
+        modelSelection: {
+          mode: 'inherit', provider: 'openrouter', model: 'other/model', reasoningEffort: 'high',
+        },
+      });
+      assert.equal(staleEffort.status, 409);
+      assert.equal(json(staleEffort).error, 'model-selection-changed');
+      assert.equal(calls.length, 0);
+
+      const matchingSaved = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(4)',
+        modelSelection: {
+          mode: 'saved', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+        },
+      });
+      assert.equal(matchingSaved.status, 200);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].provider, 'openrouter');
+      assert.equal(calls[0].model, 'other/model');
+      assert.equal(calls[0].reasoningEffort, 'medium');
+
+      const matchingInherit = await postRoute(aiRoute, {
+        action: 'fix',
+        code: 'print(5)',
+        modelSelection: {
+          mode: 'inherit', provider: 'openrouter', model: 'other/model', reasoningEffort: 'medium',
+        },
+      });
+      assert.equal(matchingInherit.status, 200);
+      assert.equal(calls.length, 2);
+      assert.equal(calls[1].provider, 'openrouter');
+      assert.equal(calls[1].model, 'other/model');
+      assert.equal(calls[1].reasoningEffort, 'medium');
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
+test('model-settings GET reports broken preferences instead of returning an empty profile', async () => {
+  await withTemp(async root => {
+    const { services } = fakeServices();
+    const mounted = await mount(services, root);
+    try {
+      await mkdir(path.dirname(preferenceFilePath(root)), { recursive: true });
+      await writeFile(preferenceFilePath(root), '{broken', 'utf8');
+      const response = await getRoute(mounted.route('model-settings'), '/api/code-mentor/model-settings');
+      assert.equal(response.status, 500);
+      assert.equal(json(response).error, 'model-settings-unavailable');
     } finally {
       mounted.dispose();
     }

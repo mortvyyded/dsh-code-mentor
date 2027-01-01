@@ -162,6 +162,115 @@ test('project audit uses a one-time model selection without saving a project pre
   });
 });
 
+test('project-files recomputes audit limits for one-time models in both directions', async () => {
+  await withProject(async ({ workspace, project }) => {
+    const calls = [];
+    const catalog = {
+      default: { provider: 'mock', model: 'mock-1' },
+      routableProviders: ['mock', 'deepseek-official'],
+      groups: [
+        { id: 'mock', name: 'Mock', models: [{ id: 'mock-1', name: 'Mock One' }] },
+        {
+          id: 'deepseek-official',
+          name: 'DeepSeek Official',
+          models: [
+            { id: 'deepseek-chat', name: 'DeepSeek Chat' },
+            {
+              id: 'deepseek-flash',
+              name: 'DeepSeek Flash',
+              reasoning: {
+                efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }],
+                defaultEffort: 'high',
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const llm = {
+      stream(options) {
+        calls.push(options);
+        return (async function* () {
+          yield { type: 'text-delta', index: 0, text: MODEL_ONE_BATCH_TEXT };
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })();
+      },
+      async resolveModelInfo(provider, model) {
+        return { context: { contextWindow: model === 'deepseek-chat' ? 4096 : 128000 } };
+      },
+    };
+    const routes = mount(workspace, {
+      llm,
+      agentDefaultModel: { currentSelection: () => ({ provider: 'mock', model: 'mock-1' }) },
+      modelController: { catalog: async () => catalog },
+    });
+    const byPath = Object.fromEntries(routes.map(route => [route.path, route]));
+    const low = encodeURIComponent(JSON.stringify({
+      mode: 'once', provider: 'deepseek-official', model: 'deepseek-chat',
+    }));
+    const high = encodeURIComponent(JSON.stringify({
+      mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'high',
+    }));
+
+    const lowFiles = await callJson(
+      byPath['/api/code-mentor/project-files'], 'GET',
+      `/api/code-mentor/project-files?project=Demo&modelSelection=${low}`,
+    );
+    assert.equal(lowFiles.status, 200);
+    assert.equal(lowFiles.json.model.status, 'ready');
+    assert.equal(lowFiles.json.model.provider, 'deepseek-official');
+    assert.equal(lowFiles.json.model.model, 'deepseek-chat');
+    assert.equal(lowFiles.json.limits.supported, false);
+    assert.equal(lowFiles.json.limits.contextWindow, 4096);
+    assert.equal(lowFiles.json.files.length, 1);
+
+    const highFiles = await callJson(
+      byPath['/api/code-mentor/project-files'], 'GET',
+      `/api/code-mentor/project-files?project=Demo&modelSelection=${high}`,
+    );
+    assert.equal(highFiles.status, 200);
+    assert.equal(highFiles.json.model.status, 'ready');
+    assert.equal(highFiles.json.model.model, 'deepseek-flash');
+    assert.equal(highFiles.json.model.reasoningEffort, 'high');
+    assert.equal(highFiles.json.limits.supported, true);
+    assert.equal(highFiles.json.limits.contextWindow, 128000);
+    assert.ok(highFiles.json.limits.batchChars > 0);
+
+    const lowAudit = await callSse(byPath['/api/code-mentor/audit'], {
+      project: 'Demo',
+      files: ['src/hello.py'],
+      question: '',
+      modelSelection: {
+        mode: 'once', provider: 'deepseek-official', model: 'deepseek-chat',
+      },
+    });
+    assert.equal(lowAudit.status, 422);
+    assert.equal(JSON.parse(lowAudit.raw).error, 'context-too-small');
+    assert.equal(calls.length, 0);
+
+    const highAudit = await callSse(byPath['/api/code-mentor/audit'], {
+      project: 'Demo',
+      files: ['src/hello.py'],
+      question: '',
+      modelSelection: {
+        mode: 'once', provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'high',
+      },
+    });
+    assert.equal(highAudit.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].provider, 'deepseek-official');
+    assert.equal(calls[0].model, 'deepseek-flash');
+    assert.equal(calls[0].reasoningEffort, 'high');
+
+    const settings = await callJson(
+      byPath['/api/code-mentor/model-settings'], 'GET',
+      `/api/code-mentor/model-settings?project=Demo&projectPath=${encodeURIComponent(project)}`,
+    );
+    assert.equal(settings.status, 200);
+    assert.equal(settings.json.preference, null, 'one-time selections must not be persisted');
+  });
+});
+
 test('project audit accepts an explicit folder outside projects.md', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'code-mentor-audit-path-'));
   try {
